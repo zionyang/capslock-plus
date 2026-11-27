@@ -5,12 +5,35 @@
 #Include %A_ScriptDir%\tests\check-extensions.ahk
 
 runMigrationChecks() {
+    checkShortcutFiles()
     checkKeySettings()
     checkClipboardMigration()
     checkWindowMigration()
     checkQbarMigration()
     checkMathBoardMigration()
     checkExtensionMigration()
+}
+
+checkShortcutFiles() {
+    globalOptions := CLSets["Global"]
+    previousAutostart := globalOptions["autostart"]
+    autostartLnk := A_WorkingDir "\autostart-fixture.lnk"
+    menuLnk := A_WorkingDir "\menu-fixture.lnk"
+    try {
+        globalOptions["autostart"] := 1
+        globalSettings(autostartLnk)
+        setShortcutKey(menuLnk)
+        FileGetShortcut(autostartLnk, &target, &workingDir)
+        check(target = A_ScriptFullPath && workingDir = A_WorkingDir,
+            "Autostart shortcut points to this script and working directory")
+        menu := ComObject("WScript.Shell").CreateShortcut(menuLnk)
+        check(menu.TargetPath = A_ScriptFullPath && menu.WorkingDirectory = A_WorkingDir,
+            "Start-menu shortcut points to this script and working directory")
+        ; ShellLinkHeader.HotKey stores Alt + Ctrl (0x06) and VK_CAPITAL (0x14).
+        linkHeader := FileRead(menuLnk, "RAW")
+        check(NumGet(linkHeader, 64, "UShort") = 0x0614,
+            "Start-menu shortcut records Ctrl+Alt+CapsLock")
+    } finally globalOptions["autostart"] := previousAutostart
 }
 
 check(condition, message) {
@@ -23,6 +46,7 @@ keyFunc_migrationProbe(args*) {
 }
 
 checkKeySettings() {
+    check(A_MaxHotkeysPerInterval = 500, "Legacy rate limit for key and wheel hotkeys")
     check(keyset["press_caps"] = "keyFunc_toggleCapsLock", "Default CapsLock action")
     check(keyset["caps_backquote"] = "keyFunc_doNothing", "Default capslox scheme")
     checkKeyActions()

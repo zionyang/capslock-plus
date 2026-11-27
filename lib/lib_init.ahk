@@ -13,7 +13,7 @@
         initKeyFunctions()
         settingsInit(checkStartup)
         bindWinsInit()
-        jsEval_init(checkStartup)
+        jsEval_init()
         youdaoApiInit()
         getDefaultBrowser()
 

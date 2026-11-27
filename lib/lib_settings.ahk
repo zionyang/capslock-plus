@@ -179,11 +179,9 @@ settingsSectionInit(section) {
 }
 
 
-globalSettings() {
-    global
-    ;  scriptNameNoSuffix:=RegExReplace(A_ScriptName , "i)(\.ahk|\.exe)$")
-    ;----------auto start-------------
-    autostartLnk:=A_StartupCommon . "\CapsLock+.lnk"
+globalSettings(autostartLnk := "") {
+    if autostartLnk = ""
+        autostartLnk := A_StartupCommon "\CapsLock+.lnk"
     if(CLsets["global"]["autostart"]) ;如果开启开机自启动
     {
         if FileExist(autostartLnk)
@@ -208,9 +206,9 @@ globalSettings() {
 }
 
 ; 支持ctrl+alt+Capslock启动capslock+
-setShortcutKey() {
-    global
-    startMenuLnk:=A_ProgramsCommon . "\CapsLock+.lnk"
+setShortcutKey(startMenuLnk := "") {
+    if startMenuLnk = ""
+        startMenuLnk := A_ProgramsCommon "\CapsLock+.lnk"
     if FileExist(startMenuLnk)
     {
         FileGetShortcut(startMenuLnk, &lnkTarget)

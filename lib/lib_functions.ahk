@@ -187,21 +187,6 @@ set2Run(str)
 	return runStr
 }
 
-;用来修复 excel 里复制一整行（列）会报错的问题
-;弹出这个 gui 再进行赋值操作，然后回去
-foolGui(show := true) {
-    static window := 0
-    if !show {
-        if window
-            window.Destroy()
-        window := 0
-        return
-    }
-    window := Gui("-Caption +E0x80000 +OwnDialogs +Owner", "foolgui")
-    window.Show("NA")
-}
-
-
 beginClipboardEdit() {
     oldCritical := A_IsCritical
     Critical(true)
@@ -223,11 +208,20 @@ restoreClipboardEdit(saved) {
 }
 
 clipboardSnapshot() {
-    if !WinActive("ahk_exe EXCEL.EXE")
+    excel := WinActive("ahk_exe EXCEL.EXE")
+    if !excel
         return ClipboardAll()
-    foolGui()
-    try return ClipboardAll()
-    finally foolGui(false)
+
+    ; Excel may keep delayed clipboard formats until its window loses focus.
+    helper := Gui("-Caption +E0x80000 +Owner", "foolgui")
+    try {
+        helper.Show("NA w1 h1")
+        WinActivate(helper.Hwnd)
+        return ClipboardAll()
+    } finally {
+        helper.Destroy()
+        try WinActivate(excel)
+    }
 }
 
 clipboardSequenceNumber() {

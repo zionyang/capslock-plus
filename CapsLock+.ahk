@@ -6,6 +6,7 @@
 
 SetWorkingDir(A_ScriptDir)
 Suspend(true)
+A_MaxHotkeysPerInterval := 500
 winJumpSelected := 0
 winJumpIgnoreCount := 0
 winCover := 0
@@ -56,11 +57,13 @@ runStartupCheck() {
     }
 }
 if !A_IsAdmin {
-    try {
-        if A_IsCompiled
-            Run('*RunAs "' A_ScriptFullPath '" /restart')
-        else
-            Run('*RunAs "' A_AhkPath '" /restart "' A_ScriptFullPath '"')
+    if !RegExMatch(DllCall("GetCommandLineW", "Str"), "i)\s/restart(?=\s|$)") {
+        try {
+            if A_IsCompiled
+                Run('*RunAs "' A_ScriptFullPath '" /restart')
+            else
+                Run('*RunAs "' A_AhkPath '" /restart "' A_ScriptFullPath '"')
+        }
     }
     ExitApp()
 }

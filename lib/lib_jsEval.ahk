@@ -1,12 +1,10 @@
-﻿jsEval_init(checkStartup := false) {
+﻿jsEval_init() {
     global obj
     ;comObjError(0) ;关闭 com 对象的报错
     scriptDemoInit()
-    ; 使用ie11引擎实现计算功能，经测试，如果自带引擎低于11，会自动使用自带的最新引擎
-    if !checkStartup
-        FixIE(11)
 
     obj := ComObject("HTMLfile")
+    obj.write('<!DOCTYPE html><meta http-equiv="X-UA-Compatible" content="IE=11">')
 
     ;---load javascript---
 
@@ -131,36 +129,6 @@ strSelected2Script(selText){
     ;  msgbox, % selText
     return selText
 }
-
-FixIE(Version := 0, ExeName := "")
-{
-	static Key := "Software\Microsoft\Internet Explorer"
-	. "\MAIN\FeatureControl\FEATURE_BROWSER_EMULATION"
-    , Versions := Map(7,7000, 8,8888, 9,9999, 10,10001, 11,11001)
-
-	if Versions.Has(Version)
-		Version := Versions[Version]
-
-
-	if !ExeName
-	{
-		if A_IsCompiled
-			ExeName := A_ScriptName
-		else
-			SplitPath(A_AhkPath, &ExeName)
-	}
-
-	PreviousValue := RegRead("HKCU" . "\" . Key, ExeName, "")
-    ;  msgbox, % PreviousValue . "#" . Version
-	if (Version = "")
-		RegDelete("HKCU" . "\" . Key, ExeName)
-	else if(PreviousValue != Version)
-		RegWrite(Version, "REG_DWORD", "HKCU" . "\" . Key, ExeName)
-
-    ;  msgbox, % Version
-	return PreviousValue
-}
-
 
 scriptDemoInit() {
     global

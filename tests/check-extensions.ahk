@@ -1,4 +1,5 @@
 checkExtensionMigration() {
+    check(obj.documentMode = 11, "MSHTML document selects IE11 mode")
     check(eval("sqrt(81) + 1") = "10", "MSHTML built-in math")
     check(eval("average(1, 2, 3, 4)") = "2.5", "Bundled JavaScript loaded through the INI")
     check(clCalculate("0.1+0.2", &result, 0, 1) = "0.1+0.2=0.3" && result = "0.3",
@@ -39,7 +40,7 @@ checkJsReload() {
     FileAppend('function migrationFixture() { return "加载成功"; }', "loadScript\migrationFixture.js", "UTF-8")
     options["loadScript"] := "scriptDemo.js, migrationFixture.js"
     try {
-        jsEval_init(true)
+        jsEval_init()
         check(eval("average(1, 2, 3)") = "2" && eval("migrationFixture()") = "加载成功",
             "Bundled and user JavaScript loaded together after reinitialization")
     } finally options["loadScript"] := original

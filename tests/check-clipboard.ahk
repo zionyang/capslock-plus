@@ -5,8 +5,18 @@ checkClipboardMigration() {
         data: "原生剪贴板", version: 1, nextData: "", keys: [], pasted: "",
         waitFor: [], anyFormat: true
     }
-    fileDrop := Buffer(12, 0x71)
-    image := Buffer(32, 0x4A)
+    path := A_WorkingDir "\剪贴板文件.txt"
+    dropFiles := Buffer(20 + StrPut(path, "UTF-16") + 2, 0)
+    NumPut("UInt", 20, dropFiles, 0) ; DROPFILES.pFiles
+    NumPut("UInt", 1, dropFiles, 16) ; DROPFILES.fWide
+    StrPut(path, dropFiles.Ptr + 20, (dropFiles.Size - 20) // 2, "UTF-16")
+    fileDrop := clipboardFormatFixture(15, dropFiles) ; CF_HDROP
+
+    dib := Buffer(44, 0)
+    NumPut("UInt", 40, "Int", 1, "Int", 1, "UShort", 1, "UShort", 32, dib)
+    NumPut("UInt", 4, dib, 20) ; BITMAPINFOHEADER.biSizeImage
+    NumPut("UInt", 0xFF113355, dib, 40)
+    image := clipboardFormatFixture(8, dib) ; CF_DIB
     write := (data) => (fixture.data := data, fixture.version++)
     send(keys) {
         fixture.keys.Push(keys)
@@ -39,9 +49,11 @@ checkClipboardMigration() {
             && fixture.keys[3] = "{Home}+{End}^{x}", "Legacy copy and cut key paths")
 
         keyFunc_paste_1()
-        check(fixture.pasted = fileDrop, "Paste slot 1 buffer")
+        check(fixture.pasted is ClipboardAll && NumGet(fixture.pasted, 0, "UInt") = 15
+            && StrGet(fixture.pasted.Ptr + 28, "UTF-16") == path, "Paste slot 1 keeps CF_HDROP with its Unicode path")
         keyFunc_paste_2()
-        check(fixture.pasted = image, "Paste slot 2 buffer")
+        check(fixture.pasted is ClipboardAll && NumGet(fixture.pasted, 0, "UInt") = 8
+            && NumGet(fixture.pasted, 48, "UInt") = 0xFF113355, "Paste slot 2 keeps CF_DIB and its pixel bytes")
         keyFunc_pasteSystem()
         check(fixture.pasted = "原生剪贴板" && whichClipboardNow = 0, "Restore the original system clipboard")
 
@@ -77,4 +89,11 @@ checkClipboardMigration() {
         clipboardSequence := -1
         Critical(false)
     }
+}
+
+clipboardFormatFixture(format, payload) {
+    serialized := Buffer(8 + payload.Size + 4, 0)
+    NumPut("UInt", format, "UInt", payload.Size, serialized)
+    DllCall("RtlMoveMemory", "Ptr", serialized.Ptr + 8, "Ptr", payload, "UPtr", payload.Size)
+    return ClipboardAll(serialized)
 }
