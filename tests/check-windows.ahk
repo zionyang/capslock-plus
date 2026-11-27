@@ -72,13 +72,39 @@ checkWindowMigration() {
             && IniRead(file, "1", "fixture") = "keep", "Prune a closed window and keep the surviving record")
         bindWinsInit()
         check(winsInfos[1].windows[1].id = firstId, "Saved bindings survive reload")
-        check(mouseSpeed >= 1 && mouseSpeed <= 20 && !OrigMouseSpeed,
-            "Initialize mouse speed without changing the system value")
+        checkMouseSpeedSettings()
     } finally {
         winJumpSelected := 0
         endWindowTransparency()
         destroyWinJumpCover()
         first.Destroy()
         try second.Destroy()
+    }
+}
+
+checkMouseSpeedSettings() {
+    file := "CapsLock+settings.ini"
+    hadOriginal := CLSets["Global"].Has("mouseSpeed")
+    original := CLSets["Global"]["mouseSpeed"]
+    check(DllCall("SystemParametersInfoW", "UInt", 0x70, "UInt", 0, "UInt*", &before := 0, "UInt", 0),
+        "Read system mouse speed before the configuration check")
+    try {
+        for value, expected in Map("-7", 1, "25", 20, "", 3) {
+            IniWrite(value, file, "Global", "mouseSpeed")
+            settingsSectionInit("Global")
+            mouseSpeedInit()
+            check(mouseSpeed = expected && !OrigMouseSpeed, "Initialize mouse speed from configuration: " value)
+            check(IniRead(file, "Global", "mouseSpeed", "") = (value = "" ? "" : expected),
+                "Clamp the temporary INI value only when present")
+        }
+        check(DllCall("SystemParametersInfoW", "UInt", 0x70, "UInt", 0, "UInt*", &after := 0, "UInt", 0)
+            && after = before, "Configuration checks leave the system mouse speed unchanged")
+    } finally {
+        if hadOriginal
+            IniWrite(original, file, "Global", "mouseSpeed")
+        else
+            IniDelete(file, "Global", "mouseSpeed")
+        settingsSectionInit("Global")
+        mouseSpeedInit()
     }
 }
