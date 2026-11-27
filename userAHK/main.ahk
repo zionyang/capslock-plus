@@ -11,16 +11,19 @@
 ; 3. Save, reload Capslock+ (CapsLock+F5)
 ; 4. Press `CapsLock+F7` to invoke the function
 
-#include demo.ahk
+#Include %A_ScriptDir%\userAHK\demo.ahk
 
 keyFunc_example1(){
-  msgbox, example1
+  MsgBox("example1")
 }
 
 ; end demo
 
 
-#include translate.ahk
+#Include %A_ScriptDir%\userAHK\translate.ahk
+registerUserKeyFunctions() {
+    registerKeyFunctions(keyFunc_example1, keyFunc_example2, keyFunc_translate_cus)
+}
 
 
 ; This function calls the Youdao translation web API to achieve free translation functionality.
@@ -39,15 +42,15 @@ keyFunc_translate_cus(){
     }
     else
     {
-        ClipboardOld:=ClipboardAll
-        Clipboard:=""
-        SendInput, ^{Left}^+{Right}^{insert}
-        ClipWait, 0.05
-        selText:=Clipboard
+        ClipboardOld:=ClipboardAll()
+        A_Clipboard:=""
+        SendInput("^{Left}^+{Right}^{insert}")
+        clipReady := ClipWait(0.05)
+        selText:=A_Clipboard
         ydTranslate_cus(selText)
-        Clipboard:=ClipboardOld
+        A_Clipboard:=ClipboardOld
     }
-    SetTimer, setTransGuiActive, -400
+    SetTimer(setTransGuiActive, -400)
     Return
 
 }

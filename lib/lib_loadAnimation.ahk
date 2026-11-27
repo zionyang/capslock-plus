@@ -1,83 +1,83 @@
-﻿showLoading:
-;~ global 
-;~ LoadingChar:=["—","/","|","\"]
-;~ LoadingChar:=["1","2","3","4","5","6","7","8"]
-LoadingChar:=[   "_('<------"
-                ," _('=-----"
-                ," _('<-----"
-                ,"  _('=----"
-                ,"  _('<----"
-                ,"   _('=---"
-                ,"   _('<---"
-                ,"    _('=--"
-                ,"    _('<--"
-                ,"     _('=-"
-                ,"     _('<-"
-                ,"      _(*="
-                ,"------_(*="
-                ,"------_(^<"
-                ,"------_(^<"
-                ,"------ |  "
-                ,"------>')_"
-                ,"-----=')_ "
-                ,"----->')_ "
-                ,"----=')_  "
-                ,"---->')_  "
-                ,"---=')_   "
-                ,"--->')_   "
-                ,"--=')_    "
-                ,"-->')_    "
-                ,"-=')_     "
-                ,"->')_     "
-                ,"=*)_      "
-                ,"=*)_------"
-                ,">^)_------"
-                ,">^)_------"
-                ,"  | ------"]
-;  LoadingChar:=[   "=---------"
-;                  ,"-=--------"
-;                  ,"--=-------"
-;                  ,"---=------"
-;                  ,"----=-----"
-;                  ,"-----=----"
-;                  ,"------=---"
-;                  ,"-------=--"
-;                  ,"--------=-"
-;                  ,"---------="
-;                  ,"--------=-"
-;                  ,"-------=--"
-;                  ,"------=---"
-;                  ,"-----=----"
-;                  ,"----=-----"
-;                  ,"---=------"
-;                  ,"--=-------"
-;                  ,"-=--------"]
-Gui, LoadingGui:new, HwndLoadingGuiHwnd -Caption +AlwaysOnTop +Owner
-Gui, Font, S12 C0x555555, Lucida Console ;后备字体
-Gui, Font, S12 C0x555555, Fixedsys      ;后备字体
-Gui, Font, S12 C0x555555, Courier New   ;后备字体
-Gui, Font, S12 C0x555555, Source Code Pro   ;后备字体
-Gui, Font, S12 C0x555555, Consolas
-Gui, Add, Text, HwndLoadingTextHwnd H20 W100 Center,% LoadingChar[1]
-Gui, Color, ffffff, ffffff
-Gui, LoadingGui:Show, Center NA
-;~ WinSet, TransColor, ffffff, ahk_id %LoadingGuiHwnd%
-WinSet, Transparent, 230, ahk_id %LoadingGuiHwnd%
-charIndex:=1
-loadingCharMaxIndex:=LoadingChar._MaxIndex()
-SetTimer, changeLoadingChar, 250, 777   ;优先级777
-return
+﻿showLoading() {
+    global
+    ;~ global
+    ;~ LoadingChar:=["—","/","|","\"]
+    ;~ LoadingChar:=["1","2","3","4","5","6","7","8"]
+    LoadingChar:=[   "_('<------"
+                    ," _('=-----"
+                    ," _('<-----"
+                    ,"  _('=----"
+                    ,"  _('<----"
+                    ,"   _('=---"
+                    ,"   _('<---"
+                    ,"    _('=--"
+                    ,"    _('<--"
+                    ,"     _('=-"
+                    ,"     _('<-"
+                    ,"      _(*="
+                    ,"------_(*="
+                    ,"------_(^<"
+                    ,"------_(^<"
+                    ,"------ |  "
+                    ,"------>')_"
+                    ,"-----=')_ "
+                    ,"----->')_ "
+                    ,"----=')_  "
+                    ,"---->')_  "
+                    ,"---=')_   "
+                    ,"--->')_   "
+                    ,"--=')_    "
+                    ,"-->')_    "
+                    ,"-=')_     "
+                    ,"->')_     "
+                    ,"=*)_      "
+                    ,"=*)_------"
+                    ,">^)_------"
+                    ,">^)_------"
+                    ,"  | ------"]
+    ;  LoadingChar:=[   "=---------"
+    ;                  ,"-=--------"
+    ;                  ,"--=-------"
+    ;                  ,"---=------"
+    ;                  ,"----=-----"
+    ;                  ,"-----=----"
+    ;                  ,"------=---"
+    ;                  ,"-------=--"
+    ;                  ,"--------=-"
+    ;                  ,"---------="
+    ;                  ,"--------=-"
+    ;                  ,"-------=--"
+    ;                  ,"------=---"
+    ;                  ,"-----=----"
+    ;                  ,"----=-----"
+    ;                  ,"---=------"
+    ;                  ,"--=-------"
+    ;                  ,"-=--------"]
+    loadingGui := Gui("-Caption +AlwaysOnTop +Owner")
+    for font in ["Lucida Console", "Fixedsys", "Courier New", "Source Code Pro", "Consolas"]
+        loadingGui.SetFont("s12 c555555", font)
+    loadingText := loadingGui.AddText("h20 w100 Center", LoadingChar[1])
+    loadingGui.BackColor := "FFFFFF"
+    loadingGui.Show("Center NA")
+    WinSetTransparent(230, loadingGui.Hwnd)
 
 
-hideLoading:
-SetTimer, changeLoadingChar, Off
-Gui, LoadingGui:Destroy
-return
+    loadingCharMaxIndex:=LoadingChar.Length
+    SetTimer(changeLoadingChar, 250, 777) ;优先级777
+}
 
 
-changeLoadingChar:
-charIndex:=Mod(charIndex, loadingCharMaxIndex)+1
-ControlSetText, , % LoadingChar[charIndex], ahk_id %LoadingTextHwnd%
-return
+hideLoading() {
+    global
+    SetTimer(changeLoadingChar, 0)
+    loadingGui.Destroy()
+}
 
 
+changeLoadingChar() {
+    global
+    charIndex:=Mod(charIndex, loadingCharMaxIndex)+1
+    loadingText.Text := LoadingChar[charIndex]
+    return
+
+}

@@ -1,4 +1,5 @@
-﻿language_English:
+﻿language_English() {
+    global
 ; lib\lib_bindWins.ahk
 global lang_bw_noWIRini:="CapsLock+winsInfosRecorder.ini does not exist"
 
@@ -29,7 +30,7 @@ global lang_yd_phrase:= "----------------------------------- Phrase ------------
 global lang_yd_free_key_unavailable_warning:="Youdao Translate no longer provides free translation API, now you can only use the paid API (new accounts have a trial amount), please refer to the instructions in the [TTranslate] section of the CapsLock+settingsDemo.ini file to set up the key and use the translation function."
 
 global lang_settingsFileContent:=""
-lang_settingsFileContent=
+lang_settingsFileContent := "
 (
 ;------------ Encoding: UTF-16 ------------
 ; Please refer to CapsLock+settingsDemo.ini to configure settings
@@ -51,10 +52,10 @@ loadScript=scriptDemo.js
 
 [Keys]
 
-)
+)"
 global lang_settingsDemoFileContent_1:=""
 global lang_settingsDemoFileContent_2:=""
-lang_settingsDemoFileContent_1=
+lang_settingsDemoFileContent_1 := "
 (
 ;------------ Encoding: UTF-16 ------------
 ; # CapsLock+ settings demo
@@ -308,9 +309,9 @@ appPaidKey=xxx
 
 ;----------------------------------------------------------------;
 
-)
+)"
 
-lang_settingsDemoFileContent_2=
+lang_settingsDemoFileContent_2 := "
 (
 ; ## Hotkey settings
 
@@ -752,9 +753,9 @@ keyfunc_wheel_up
 keyfunc_wheel_down
 
 
-)
+)"
 global lang_winsInfosRecorderIniInit:=""
-lang_winsInfosRecorderIniInit=
+lang_winsInfosRecorderIniInit := "
 (
 ;------------ Encoding: UTF-16 ------------
 ; The data for Window Binding, DO NOT modify the content of this file!
@@ -805,13 +806,13 @@ bindType=
 class_0=
 exe_0=
 id_0=
-)
+)"
 
 ; keysFunction.ahk
 global lang_kf_getDebugText:=""
-lang_kf_getDebugText=
+lang_kf_getDebugText := "
 (
 The string for debug TabScript
 Click "OK" to copy it to the clipboard.
-)
-return
+)"
+}

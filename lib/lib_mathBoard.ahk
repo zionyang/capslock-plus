@@ -2,160 +2,170 @@
 计算板
 */
 keyFunc_mathBoard(){
-ClipboardOld:=ClipboardAll
-Clipboard:=""
-SendInput, ^{c} ;
-ClipWait, 0.1
-if(!ErrorLevel)
+    global CalcGui, CalcEditHwnd, CapsLock2
+    result := ""
+ClipboardOld:=ClipboardAll()
+A_Clipboard:=""
+SendInput("^{c}") ;
+clipReady := ClipWait(0.1)
+if(clipReady)
 {
-    result:=clCalculate(Clipboard,res, , 1)
+    result:=clCalculate(A_Clipboard, &res, , 1)
     if(res="?")
         result:=""
 }
-IfWinExist, Math Board
-{
-	ControlSetText, , %result%, ahk_id %CalcEditHwnd%
-    WinActivate, ahk_id %CalcGui%
+if CalcGui && WinExist(CalcGui.Hwnd) {
+	ControlSetText(result, CalcEditHwnd)
+    WinActivate(CalcGui.Hwnd)
 
-    sendinput, {end}
+    sendinput("{end}")
 }
 else
 {
-    Gui, mathBoard:new, hwndCalcGui, Math Board
-    Gui mathBoard:+LabelmathBoard_
-    Gui, +AlwaysOnTop -Border +Caption -Disabled -LastFound -MaximizeBox -OwnDialogs +Resize +SysMenu -Theme -ToolWindow
-    Gui, Font, s12 w400, consolas
-    ;  Gui, Font, s12 w400, Source Code Pro
-    Gui, Add, Edit, x-2 y0 h403 w604 -Wrap hwndCalcEditHwnd, %result%
-    Gui, Show, h400 w600
-    sendinput, {end}
+    CalcGui := Gui("+AlwaysOnTop +Caption +Resize +SysMenu -MaximizeBox -Theme", "Math Board")
+    CalcGui.SetFont("s12 w400", "consolas")
+    calcEdit := CalcGui.AddEdit("x-2 y0 h403 w604 -Wrap", result)
+    CalcEditHwnd := calcEdit.Hwnd
+    CalcGui.OnEvent("Size", mathBoard_Size)
+    CalcGui.OnEvent("Close", mathBoard_Close)
+    CalcGui.OnEvent("Escape", mathBoard_Close)
+    CalcGui.Show("h400 w600")
+
+
+    sendinput("{end}")
 }
 
-Sleep, 200
+Sleep(200)
 
-Clipboard:=ClipboardOld
+A_Clipboard:=ClipboardOld
 CapsLock2:=""
 return
 }
-mathBoard_Size:
-WinGetPos, , ,mathBoard_W , mathBoard_H, ahk_id %CalcGui%
-;  msgbox, % mathBoard_W . "#" . mathBoard_H
-edit_w:=mathBoard_W-12
-edit_h:=mathBoard_H-37
-GuiControl, Move, %CalcEditHwnd%, w%edit_w% h%edit_h%
-return
+mathBoard_Size(gui, minMax, width, height) {
+    if minMax != -1
+        gui[1].Move(, , width, height)
 
-mathBoard_Close:
-mathBoard_Escape:
-Gui, Cancel
-return
+
+}
+
+
+mathBoard_Close(gui, *) {
+    global
+    gui.Hide()
+    return true
+}
 
 ;-----------------------in calculator GUI start-------------
-#if WinActive("Math Board") && GetKeyState("CapsLock","T")
-u::sendinput, {7}
-i::sendinput, {8}
-o::sendinput, {9}
-j::sendinput, {4}
-k::sendinput, {5}
-l::sendinput, {6}
-m::sendinput, {1}
-,::sendinput, {2}
-.::sendinput, {3}
-space::sendinput, {0}
-RAlt::sendinput, {U+002e}
-`;::sendinput, {U+002b}
-'::sendinput, {U+002d}
-p::sendinput, {U+002a}
-/::sendinput, {U+002f}
-[::sendinput, {U+002f}
-return
+#HotIf WinActive("Math Board") && GetKeyState("CapsLock","T")
+u:: sendinput("{7}")
+i:: sendinput("{8}")
+o:: sendinput("{9}")
+j:: sendinput("{4}")
+k:: sendinput("{5}")
+l:: sendinput("{6}")
+m:: sendinput("{1}")
+,:: sendinput("{2}")
+.:: sendinput("{3}")
+space:: sendinput("{0}")
+RAlt:: sendinput("{U+002e}")
+`;:: sendinput("{U+002b}")
+':: sendinput("{U+002d}")
+p:: sendinput("{U+002a}")
+/:: sendinput("{U+002f}")
+[:: sendinput("{U+002f}")
 
-#IF WinActive("Math Board")
-+u::sendinput, {7}
-+i::sendinput, {8}
-+o::sendinput, {9}
-+j::sendinput, {4}
-+k::sendinput, {5}
-+l::sendinput, {6}
-+m::sendinput, {1}
-+,::sendinput, {2}
-+.::sendinput, {3}
-+space::sendinput, {0}
-+RAlt::sendinput, {U+002e}
-+`;::sendinput, {U+002b}
-+'::sendinput, {U+002d}
-+p::sendinput, {U+002a}
-+/::sendinput, {U+002f}
-+[::sendinput, {U+002f}
+
+#HotIf WinActive("Math Board")
++u:: sendinput("{7}")
++i:: sendinput("{8}")
++o:: sendinput("{9}")
++j:: sendinput("{4}")
++k:: sendinput("{5}")
++l:: sendinput("{6}")
++m:: sendinput("{1}")
++,:: sendinput("{2}")
++.:: sendinput("{3}")
++space:: sendinput("{0}")
++RAlt:: sendinput("{U+002e}")
++`;:: sendinput("{U+002b}")
++':: sendinput("{U+002d}")
++p:: sendinput("{U+002a}")
++/:: sendinput("{U+002f}")
++[:: sendinput("{U+002f}")
 
 
 NumpadEnter::
-enter::
-ClipboardOld:=ClipboardAll
-Clipboard:=""
+enter:: {
+    global
+    ClipboardOld:=ClipboardAll()
+    A_Clipboard:=""
 
-SendInput, +{Home}
-Sleep, 10
-SendInput, ^{c}
-ClipWait, 0.1
-if(!ErrorLevel)
-{
-    if(RegExMatch(Clipboard,"(?<=:\=).*;$",calResult))
+    SendInput("+{Home}")
+    Sleep(10)
+    SendInput("^{c}")
+    clipReady := ClipWait(0.1)
+    if(clipReady)
     {
-        clCalculate(Clipboard,calResult,0,1)
-        SendInput, {End}{Enter}
+        if(RegExMatch(A_Clipboard,"(?<=:\=).*;$", &calcMatch))
+        {
+            clCalculate(A_Clipboard, &calResult,0,1)
+            SendInput("{End}{Enter}")
+        }
+        else if(RegExMatch(A_Clipboard,"(?<=\=)[\deE\+\-\.a-fA-f]+$", &calcMatch))
+        {
+            sendinput("{End}{Enter}")
+        }
+        else
+        {
+            A_Clipboard := clCalculate(A_Clipboard, &calResult,0,1)
+            SendInput("^{v}")
+            Sleep(200)
+        }
     }
-    else if(RegExMatch(Clipboard,"(?<=\=)[\deE\+\-\.a-fA-f]+$",calResult))
-    {
-        sendinput, {End}{Enter}
-    }
-    else
-    {
-        Clipboard := clCalculate(Clipboard,calResult,0,1)
-        SendInput, ^{v}
-        Sleep, 200
-    }
+    ;  }
+
+
+    A_Clipboard:=ClipboardOld
 }
-;  }
-
-
-Clipboard:=ClipboardOld
-return
 
 ^NumpadEnter::
-^enter::
-sendinput, {enter}
-return
+^enter:: {
+    global
+    sendinput("{enter}")
+}
 
 +NumpadEnter::
-+enter::
-ClipboardOld:=ClipboardAll
-Clipboard:=""
-SendInput, +{Home}
-Sleep, 10
-SendInput, ^{c}
-ClipWait, 0.1
-if(!ErrorLevel)
-{
-    if(RegExMatch(Clipboard,"(?<=\=)(?<!:\=)[\deE\+\-\.a-fA-f]+$",calResult))
++enter:: {
+    global
+    ClipboardOld:=ClipboardAll()
+    calResult := ""
+    A_Clipboard:=""
+    SendInput("+{Home}")
+    Sleep(10)
+    SendInput("^{c}")
+    clipReady := ClipWait(0.1)
+    if(clipReady)
     {
-        sendinput, {End}
+        if(RegExMatch(A_Clipboard,"(?<=\=)(?<!:\=)[\deE\+\-\.a-fA-f]+$", &calcMatch))
+        {
+            calResult := calcMatch[0]
+            sendinput("{End}")
+        }
+        else
+        {
+            A_Clipboard := clCalculate(A_Clipboard, &calResult,0,1)
+            SendInput("^{v}")
+            Sleep(200)
+        }
     }
-    else
-    {
-        Clipboard := clCalculate(Clipboard,calResult,0,1)
-        SendInput, ^{v}
-        Sleep, 200
-    }
-}
-Clipboard:=ClipboardOld
-sendinput, {enter}
-sendinput, {RAW}%calResult%
+    A_Clipboard:=ClipboardOld
+    sendinput("{enter}")
+    SendText(calResult)
 
-;  temp := tabAction(1)
-;  ;  msgbox, % temp
-;  sendinput, {enter}%temp%
-return
-    
-#IF
+    ;  temp := tabAction(1)
+    ;  ;  msgbox, % temp
+    ;  sendinput, {enter}%temp%
+}
+
+#HotIf
 ;-----------------------in calculator GUI end-------------

@@ -2,124 +2,123 @@
 有道翻译
 */
 
-#Include lib_json.ahk   	;引入json解析文件
-#Include sha256.ahk		;引入sha256加密文件
+#Include %A_ScriptDir%\lib\lib_json.ahk
+#Include %A_ScriptDir%\lib\sha256.ahk
 
-global TransEdit,transEditHwnd,transGuiHwnd, NativeString
 
-youdaoApiInit:
-global youdaoApiString:=""
+youdaoApiInit() {
+    global
+    global youdaoApiString:=""
 
-;  #Include *i youdaoApiKey.ahk
-global youdaoApiKey0, youdaoApiKey1
-youdaoApiKey0=12763084
-global appID=""
-global appKey=""
+    ;  #Include *i youdaoApiKey.ahk
+    global youdaoApiKey0, youdaoApiKey1
+    youdaoApiKey0 := "12763084"
+    appID := ""
+    appKey := ""
 
-; 收费版 API
-if (CLSets.TTranslate.appPaidID != "" && CLSets.TTranslate.appPaidID != "")
-{
-	appID:=CLSets.TTranslate.appPaidID
-	appKey:=CLSets.TTranslate.appPaidKey
-	youdaoApiString=http://openapi.youdao.com/api?signType=v3&from=auto&to=auto&appKey=%appID%
+    ; 收费版 API
+    if (CLSets["TTranslate"]["appPaidID"] != "" && CLSets["TTranslate"]["appPaidID"] != "")
+    {
+        appID := CLSets["TTranslate"]["appPaidID"]
+        appKey := CLSets["TTranslate"]["appPaidKey"]
+        youdaoApiString := "http://openapi.youdao.com/api?signType=v3&from=auto&to=auto&appKey=" . appID
+    }
+    else
+    {
+        if CLSets["TTranslate"]["apiKey"] != "" {
+            key := CLSets["TTranslate"]["apiKey"]
+            keyFrom := CLSets["TTranslate"]["keyFrom"]
+            youdaoApiString := "http://fanyi.youdao.com/openapi.do?keyfrom=" . keyFrom . "&key=" . key . "&type=data&doctype=json&version=1.1&q="
+        } else if youdaoApiKey0 {
+            youdaoApiString := "http://fanyi.youdao.com/openapi.do?keyfrom=CapsLock&key=" . youdaoApiKey0 . "&type=data&doctype=json&version=1.1&q="
+        }
+    }
 }
-else
-{
-	if(CLSets.TTranslate.apiKey!="")
-	{
-		key:=CLSets.TTranslate.apiKey
-		keyFrom:=ClSets.TTranslate.keyFrom
-		youdaoApiString=http://fanyi.youdao.com/openapi.do?keyfrom=%keyFrom%&key=%key%&type=data&doctype=json&version=1.1&q=
-	}
-	else if(youdaoApiKey0)
-	{
-		youdaoApiString=http://fanyi.youdao.com/openapi.do?keyfrom=CapsLock&key=%youdaoApiKey0%&type=data&doctype=json&version=1.1&q=
-	}
-}
-return
 
-setTransGuiActive:
-WinActivate, ahk_id %transGuiHwnd%
-return
+setTransGuiActive() {
+    global
+    WinActivate(transGuiHwnd)
+}
 
 ydTranslate(ss)
 {
-if(CLSets.TTranslate.apiType = 0 || CLSets.TTranslate.appPaidID = "")
+    global NativeString
+if(CLSets["TTranslate"]["apiType"] = 0 || CLSets["TTranslate"]["appPaidID"] = "")
 {
-	MsgBox, %lang_yd_free_key_unavailable_warning%
+	MsgBox(lang_yd_free_key_unavailable_warning)
 	return
 }
-transStart:
+
     ;  if(StrLen(ss) >= 2000)
     ;  {
     ;      MsgBox, , , 文本过长，请重新选择。, 1
-    ;      return 
+    ;      return
     ;  }
 	ss:=RegExReplace(ss, "\s", " ") ;把所有空白符换成空格，因为如果有回车符的话，json转换时会出错
-	
-	;~ global 
-	
+
+	;~ global
+
 	NativeString:=Trim(ss)
 
-transGui:
-;~ WinClose, 有道翻译
-MsgBoxStr:=NativeString?lang_yd_translating:""
-
-DetectHiddenWindows, On ;可以检测到隐藏窗口
-WinGet, ifGuiExistButHide, Count, ahk_id %transGuiHwnd%
-if(ifGuiExistButHide)
-{
-	ControlSetText, , %MsgBoxStr%, ahk_id %transEditHwnd%
-	ControlFocus, , ahk_id %transEditHwnd%
-	WinShow, ahk_id %transGuiHwnd%
-}
-else ;IfWinNotExist,  ahk_id %transGuiHwnd% ;有道翻译
-{
-	;~ MsgBox, 0
-	
-	Gui, new, +HwndtransGuiHwnd , %lang_yd_name%
-	Gui, +AlwaysOnTop -Border +Caption -Disabled -LastFound -MaximizeBox -OwnDialogs -Resize +SysMenu -Theme -ToolWindow
-	Gui, Font, s10 w400, Microsoft YaHei UI ;设置字体
-	Gui, Font, s10 w400, 微软雅黑
-	gui, Add, Button, x-40 y-40 Default, OK  
-	
-	Gui, Add, Edit, x-2 y0 w504 h405 vTransEdit HwndtransEditHwnd -WantReturn -VScroll , %MsgBoxStr%
-	Gui, Color, ffffff, fefefe
-	Gui, +LastFound
-	WinSet, TransColor, ffffff 210
-	;~ MsgBox, 1
-	Gui, Show, Center w500 h402, %lang_yd_name%
-	ControlFocus, , ahk_id %transEditHwnd%
-	SetTimer, setTransActive, 50
-}
-;~ DetectHiddenWindows, On ;可以检测到隐藏窗口
-
-if(NativeString) ;如果传入的字符串非空则翻译
-{
-	;~ MsgBox, 2
-	SetTimer, ydApi, -1
-	return
+    showTranslation()
 }
 
-Return
+showTranslation() {
+    global
+    showTranslationWindow(NativeString, translationSubmit)
+    if NativeString
+        SetTimer(ydApi, -1)
 
-ydApi:
+
+}
+
+showTranslationWindow(text, submit) {
+    global translationGui, translationEdit, transGuiHwnd, transEditHwnd
+    if !translationGui {
+        translationGui := Gui("+AlwaysOnTop +Caption +SysMenu -Theme +ToolWindow", lang_yd_name)
+        translationGui.BackColor := "FFFFFF"
+        translationGui.SetFont("s10 w400", "Microsoft YaHei UI")
+        translationGui.AddButton("x-40 y-40 Default", "OK").OnEvent("Click", translationAccepted)
+        translationEdit := translationGui.AddEdit("x-2 y0 w504 h405 -WantReturn -VScroll")
+        translationGui.OnEvent("Close", translationClosed)
+        translationGui.OnEvent("Escape", translationClosed)
+        transGuiHwnd := translationGui.Hwnd
+        transEditHwnd := translationEdit.Hwnd
+        WinSetTransColor("FFFFFF 210", transGuiHwnd)
+    }
+    global translationSubmitHandler := submit
+    translationEdit.Value := text ? lang_yd_translating : ""
+    translationGui.Show("Center w500 h402")
+    translationEdit.Focus()
+}
+
+translationAccepted(*) {
+    translationSubmitHandler()
+}
+
+translationClosed(gui, *) {
+    gui.Hide()
+    return true
+}
+
+ydApi() {
+    global
 UTF8Codes:="" ;重置要发送的代码
-SetFormat, integer, H
+
 UTF8Codes:=UTF8encode(NativeString)
 if(youdaoApiString="")
 {
-	MsgBoxStr=%lang_yd_needKey%
-	goto, setTransText
+    MsgBoxStr := lang_yd_needKey
+	Goto("setTransText")
 }
 
 ; 目前 apiType 只可能为 1，暂时保留对 apiType 的判断结构，以防以后需要添加其他 api 类型的支持
 ; youdao api docs: https://ai.youdao.com/DOCSIRMA/html/trans/api/wbfy/index.html
-if (true || CLSets.TTranslate.apiType=1) {
+if (true || CLSets["TTranslate"]["apiType"]=1) {
 	; salt sign curtime
 	; sign=sha256(应用ID+input+salt+curtime+应用密钥)
 	myNow := A_NowUTC
-	myNow -= 19700101000000, Seconds
+	myNow := DateDiff(myNow, 19700101000000, "Seconds")
 	salt := CreateUUID()
 	myNow := Format("{:d}", myNow)
 	if (StrLen(NativeString) > 20) {
@@ -131,12 +130,12 @@ if (true || CLSets.TTranslate.apiType=1) {
 	}
 	sign:=bcrypt.hash(signString, "SHA256")
 	sendStr:=youdaoApiString . "&salt=" . salt . "&curtime=" . myNow . "&sign=" . sign . "&q=" . UTF8encode(NativeString)
-	whr := ComObjCreate("Msxml2.XMLHTTP")
+	whr := ComObject("Msxml2.XMLHTTP")
 
 	whr.Open("GET", sendStr, False)
 } else {
 	sendStr:=youdaoApiString . UTF8Codes
-	whr := ComObjCreate("WinHttp.WinHttpRequest.5.1")
+	whr := ComObject("WinHttp.WinHttpRequest.5.1")
 
 	whr.Open("GET", sendStr)
 }
@@ -149,14 +148,14 @@ try
 catch
 {
 	MsgBoxStr:=lang_yd_errorNoNet
-	goto, setTransText
+	Goto("setTransText")
 }
-afterSend:
+
 responseStr := whr.ResponseText
 
 ;~ transJson:=JSON_from(responseStr)
-transJson:=JSON.Load(responseStr)
-; MsgBox, % responseStr
+transJson := JSON.Load(responseStr)
+returnError := transJson.Get("errorCode", "")
 ; MsgBox, % JSON_to(transJson) ;弹出整个翻译结果的json，测试用
 returnError:=transJson.errorCode
 if(returnError) ;如果返回错误结果，显示出相应原因
@@ -197,121 +196,65 @@ if(returnError) ;如果返回错误结果，显示出相应原因
 	{
 		MsgBoxStr:=lang_yd_errorKeyInvalid
 	}
-	goto, setTransText
-	return
+	Goto("setTransText")
 }
  ;================拼MsgBox显示的内容
-{
-
-	MsgBoxStr:= % transJson.query . "`t"   ;原单词
-	if(transJson.basic.phonetic)
-	{
-		MsgBoxStr:=% MsgBoxStr . "[" . transJson.basic.phonetic . "] "  ;读音
-	}
-	MsgBoxStr:= % MsgBoxStr . "`r`n`r`n" . lang_yd_trans . "`r`n" ;分隔，换行
-	;~ MsgBoxStr:= % MsgBoxStr . "--有道翻译--`n"
-	Loop
-	{
-		if (transJson.translation[A_Index])
-		{
-			if (%A_Index%>1)
-			{
-				MsgBoxStr:=% MsgBoxStr . A_Space . ";" . A_Space  ;给每个结果之间插入" ; "
-			}
-			MsgBoxStr:= % MsgBoxStr . transJson.translation[A_Index]                                     ;翻译结果
-		}
-		else
-		{
-			MsgBoxStr:= % MsgBoxStr . "`r`n`r`n" . lang_yd_dict . "`r`n"
-			break
-		}
-	}
-	;~ MsgBoxStr:= % MsgBoxStr . "--有道词典结果--`n"
-	Loop
-	{
-		if (transJson.basic.explains[A_Index])
-		{
-			if (A_Index>1)
-			{
-				;~ MsgBoxStr:=% MsgBoxStr . A_Space . ";" . A_Space  ;给每个结果之间插入" ; "
-				MsgBoxStr:=% MsgBoxStr . "`r`n"   ;每条短语换一行
-			}
-			MsgBoxStr:= % MsgBoxStr . transJson.basic.explains[A_Index]                                      ;有道词典结果
-		}
-		else
-		{
-			MsgBoxStr:= % MsgBoxStr . "`r`n`r`n" . lang_yd_phrase . "`r`n"
-			break
-		}
-	}
-	;~ MsgBoxStr:= % MsgBoxStr . "--短语--`n"
-	Loop
-	{
-		if (transJson.web[A_Index])
-		{
-			if (A_Index>1)
-			{
-				MsgBoxStr:=% MsgBoxStr . "`r`n"   ;每条短语换一行
-			}
-			MsgBoxStr:= % MsgBoxStr . transJson.web[A_Index].key . A_Space . A_Space   ;短语  
-			thisA_index:=A_Index
-			Loop
-			{
-				if(transJson.web[thisA_index].value[A_Index])
-				{
-					if (A_Index>1)
-					{
-						MsgBoxStr:=% MsgBoxStr . A_Space . ";" . A_Space  ;给每个结果之间插入" ; "
-					}
-					MsgBoxStr:= % MsgBoxStr . transJson.web[thisA_index].value[A_Index]
-				}
-				else
-				{
-					break
-				}
-			}
-		}
-		else
-		{
-			break
-		}
-	}
+MsgBoxStr := transJson.Get("query", NativeString) . "`t"
+basic := transJson.Get("basic", Map())
+if phonetic := basic.Get("phonetic", "")
+    MsgBoxStr .= "[" phonetic "] "
+MsgBoxStr .= "`r`n`r`n" lang_yd_trans "`r`n"
+for index, result in transJson.Get("translation", [])
+    MsgBoxStr .= (index > 1 ? " `; " : "") result
+MsgBoxStr .= "`r`n`r`n" lang_yd_dict "`r`n"
+for index, result in basic.Get("explains", [])
+    MsgBoxStr .= (index > 1 ? "`r`n" : "") result
+MsgBoxStr .= "`r`n`r`n" lang_yd_phrase "`r`n"
+for index, entry in transJson.Get("web", []) {
+    MsgBoxStr .= (index > 1 ? "`r`n" : "") entry.Get("key", "") . "  "
+    for j, result in entry.Get("value", [])
+        MsgBoxStr .= (j > 1 ? " `; " : "") result
 }
+
+
 ;~ MsgBox, % MsgBoxStr
 setTransText:
-ControlSetText, , %MsgBoxStr%, ahk_id %transEditHwnd%
-ControlFocus, , ahk_id %transEditHwnd%
-SetTimer, setTransActive, 50
-return 
+ControlSetText(MsgBoxStr, transEditHwnd)
+ControlFocus(transEditHwnd)
+SetTimer(setTransActive, 50)
+}
 ;================拼MsgBox显示的内容
 
-ButtonOK:
-Gui, Submit, NoHide
+translationSubmit(*) {
+    global
+    TransEdit := translationEdit.Value
 
 TransEdit:=RegExReplace(TransEdit, "\s", " ") ;把所有空白符换成空格，因为如果有回车符的话，json转换时会出错
 NativeString:=Trim(TransEdit)
 ;~ goto, ydApi
-goto, transGui
+    showTranslation()
 
-return
 
 }
 
 
 ;确保激活
-setTransActive:
-IfWinExist, ahk_id %transGuiHwnd%
-{
-    SetTimer, ,Off
-    WinActivate, ahk_id %transGuiHwnd%
+setTransActive() {
+    global
+    if WinExist(transGuiHwnd)
+    {
+        SetTimer(setTransActive, 0)
+        WinActivate(transGuiHwnd)
+    }
 }
-return
 
-CreateUUID()
-{
-    VarSetCapacity(puuid, 16, 0)
-    if !(DllCall("rpcrt4.dll\UuidCreate", "ptr", &puuid))
-        if !(DllCall("rpcrt4.dll\UuidToString", "ptr", &puuid, "uint*", suuid))
-            return StrGet(suuid), DllCall("rpcrt4.dll\RpcStringFree", "uint*", suuid)
-    return ""
+CreateUUID() {
+    uuid := Buffer(16, 0)
+    status := DllCall("rpcrt4\UuidCreate", "Ptr", uuid, "UInt")
+    if status != 0 && status != 1824
+        return ""
+    if DllCall("rpcrt4\UuidToStringW", "Ptr", uuid, "Ptr*", &str := 0, "UInt")
+        return ""
+    try return StrGet(str, "UTF-16")
+    finally DllCall("rpcrt4\RpcStringFreeW", "Ptr*", &str)
 }

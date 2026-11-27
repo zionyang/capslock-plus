@@ -1,168 +1,199 @@
-#SingleInstance force
+#Requires AutoHotkey v2.0
+#SingleInstance Force
+#NoTrayIcon
+#Warn VarUnset, StdOut
+#Warn Unreachable, StdOut
 
-; If the script is not elevated, relaunch as administrator and kill current instance:
-full_command_line := DllCall("GetCommandLine", "str")
-if not (A_IsAdmin or RegExMatch(full_command_line, " /restart(?!\S)"))
-{
-    try ; leads to having the script re-launching itself as administrator
-    {
-        if A_IsCompiled
-            Run *RunAs "%A_ScriptFullPath%" /restart
-        else
-            Run *RunAs "%A_AhkPath%" /restart "%A_ScriptFullPath%"
+SetWorkingDir(A_ScriptDir)
+Suspend(true)
+winJumpSelected := 0
+winJumpIgnoreCount := 0
+winCover := 0
+qbar := 0
+transGuiHwnd := 0
+translationGui := 0
+CalcGui := 0
+if A_Args.Length && A_Args[1] = "--check-startup" {
+    ; This mode is used by the private-desktop startup check.
+    name := Buffer(512)
+    desktop := DllCall("GetThreadDesktop", "UInt", DllCall("GetCurrentThreadId", "UInt"), "Ptr")
+    if !DllCall("GetUserObjectInformationW", "Ptr", desktop, "Int", 2,
+        "Ptr", name, "UInt", name.Size, "UInt*", &nameLength := 0)
+        ExitApp(2)
+    if InStr(StrGet(name, "UTF-16"), "CapsLockPlusCheck-") != 1
+        ExitApp(2)
+    if A_Args.Length != 2 || !DirExist(A_Args[2])
+        ExitApp(2)
+    SetWorkingDir(A_Args[2])
+    try {
+        initAll(true)
+        if !qbarIconsReady || !GuiHwnd || !IsObject(obj) || !IsObject(keyset)
+            throw Error("Initialization did not create the expected runtime state")
+        FileAppend("CAPSLOCK_PLUS_STARTUP_OK " A_AhkVersion " " StrGet(name, "UTF-16") "`n", "startup-check.log", "UTF-8")
+        ExitApp(0)
+    } catch Error as err {
+        FileAppend(err.Message "`n" err.Stack "`n", "startup-check.log", "UTF-8")
+        ExitApp(1)
     }
-    ExitApp
+}
+if !A_IsAdmin {
+    try {
+        if A_IsCompiled
+            Run('*RunAs "' A_ScriptFullPath '" /restart')
+        else
+            Run('*RunAs "' A_AhkPath '" /restart "' A_ScriptFullPath '"')
+    }
+    ExitApp()
 }
 
-IfExist, capslock+icon.ico
-{
-;freezing icon
-menu, TRAY, Icon, capslock+icon.ico, , 1
-}
-Menu, Tray, Icon,,, 1
+if FileExist("capslock+icon.ico")
+    TraySetIcon("capslock+icon.ico", , true)
+SetStoreCapsLockMode(false)
+ProcessSetPriority("High")
 
-SetStoreCapslockMode, Off
+A_IconHidden := false
 
-global CLversion:="Version: 3.3.0.0 | 2023-10-22`n`nCopyright Junkai Chen" 
+CLversion := "Version: 3.3.0.0 | 2023-10-22`n`nCopyright Junkai Chen"
+cClipboardAll := ""
+caClipboardAll := ""
+sClipboardAll := ""
+whichClipboardNow := 0
+allowRunOnClipboardChange := true
+CapsLock := CapsLock2 := ctrlZ := 0
+winTapedX := -1
+GuiHwnd := 0
+winTranSetting := false
+initAll()
+OnClipboardChange(clipboardChanged)
+Suspend(false)
 
-global cClipboardAll ;capslock+ clipboard
-global caClipboardAll ;capslock+alt clipboard
-global sClipboardAll ;system clipboard
-global whichClipboardNow  ;0 system clipboard; 1 capslock+ clipboard; 2 capslock+alt clipboard
-;  global clipSaveArr=[]
-allowRunOnClipboardChange:=true
 
-
-#Include lib
-#Include lib_init.ahk ;The beginning of all things
+#Include lib\lib_init.ahk ;The beginning of all things
 
 ; language
-#include ..\language\lang_func.ahk
-#include ..\language\Simplified_Chinese.ahk
-#include ..\language\English.ahk
+#include language\lang_func.ahk
+#include language\Simplified_Chinese.ahk
+#include language\English.ahk
 ;  #include ..\language\Traditional_Chinese.ahk
 ; /language
 
-#include lib_keysFunction.ahk
-#include lib_keysSet.ahk
+#include lib\lib_keysFunction.ahk
+#include lib\lib_keysSet.ahk
 ;  #include lib_ahkExec.ahk
 ;  #include lib_scriptDemo.ahk
 ;  #include lib_fileMethods.ahk
 
-#include lib_settings.ahk ;get the settings from capslock+settings.ini 
-#Include lib_clQ.ahk ;capslock+Q
-#Include lib_ydTrans.ahk  ;capslock+T translate
-#Include lib_clTab.ahk 
-#Include lib_functions.ahk ;public functions
-#Include lib_bindWins.ahk ;capslock+` 1~8, windows bind
-#Include lib_winJump.ahk
-#Include lib_winTransparent.ahk
-#Include lib_mouseSpeed.ahk
-#Include lib_mathBoard.ahk
-#include lib_loadAnimation.ahk
+#include lib\lib_settings.ahk ;get the settings from capslock+settings.ini
+#Include lib\lib_clQ.ahk ;capslock+Q
+#Include lib\lib_ydTrans.ahk  ;capslock+T translate
+#Include lib\lib_clTab.ahk
+#Include lib\lib_functions.ahk ;public functions
+#Include lib\lib_bindWins.ahk ;capslock+` 1~8, windows bind
+#Include lib\lib_winJump.ahk
+#Include lib\lib_winTransparent.ahk
+#Include lib\lib_mouseSpeed.ahk
+#Include lib\lib_mathBoard.ahk
+#include lib\lib_loadAnimation.ahk
 
 
 ;change dir
-#include ..\userAHK
-#include *i main.ahk
 
-#MaxHotkeysPerInterval 500
-#NoEnv
-;  #WinActivateForce
-Process Priority,,High
+#Include *i userAHK\main.ahk
 
 
-start:
+Capslock:: {
+    global
+    ;ctrlZ:     Capslock+Z undo / redo flag
+    ;Capslock:  Capslock 键状态标记，按下是1，松开是0
+    ;Capslock2: 是否使用过 Capslock+ 功能标记，使用过会清除这个变量
+    ctrlZ:=CapsLock2:=CapsLock:=1
 
-;-----------------START-----------------
-global ctrlZ, CapsLock2, CapsLock
+    SetTimer(setCapsLock2, -300) ; 300ms 犹豫操作时间
 
-Capslock::
-;ctrlZ:     Capslock+Z undo / redo flag
-;Capslock:  Capslock 键状态标记，按下是1，松开是0
-;Capslock2: 是否使用过 Capslock+ 功能标记，使用过会清除这个变量
-ctrlZ:=CapsLock2:=CapsLock:=1
+    SetTimer(changeMouseSpeed, 50) ;暂时修改鼠标速度
 
-SetTimer, setCapsLock2, -300 ; 300ms 犹豫操作时间
-
-settimer, changeMouseSpeed, 50 ;暂时修改鼠标速度
-
-KeyWait, Capslock
-CapsLock:="" ;Capslock最优先置空，来关闭 Capslock+ 功能的触发
-if CapsLock2
-{
-    if keyset.press_caps
+    KeyWait("Capslock")
+    CapsLock:="" ;Capslock最优先置空，来关闭 Capslock+ 功能的触发
+    if CapsLock2
     {
-        try
-            runFunc(keyset.press_caps)
+        if keyset["press_caps"]
+        {
+            try
+                runFunc(keyset["press_caps"])
+        }
+        else
+        {
+            SetCapsLockState(GetKeyState("CapsLock","T") ? "Off" : "On")
+        }
+        ; sendinput, {esc}
     }
-    else
-    {
-        SetCapsLockState, % GetKeyState("CapsLock","T") ? "Off" : "On"
-    }
-    ; sendinput, {esc}
-}
-CapsLock2:=""
+    CapsLock2:=""
 
-;
-if(winTapedX!=-1)
-{
-    winsSort(winTapedX)
+    ;
+    if(winTapedX!=-1)
+    {
+        winsSort(winTapedX)
+    }
 }
-return
 
 <!Capslock::
-#Capslock::
-; 按下lalt+Capslock或win+Capslock时，同样启动 Capslock+ 功能
-CapsLock:=1
-KeyWait, Capslock
-CapsLock:=""
-return
-
-setCapsLock2:
-CapsLock2:=""
-return
-
-OnClipboardChange:  ; 剪贴板内容改变时将运行
-
-; 如果有复制操作时，capslock键没有按下，那就是系统原生复制
-if (allowRunOnClipboardChange && !CapsLock && CLsets.global.allowClipboard != "0")
-{
-    try {
-        clipSaver("s")
-    } catch _ {
-        sleep 100
-        clipSaver("s")
-    }
-    whichClipboardNow:=0
+#Capslock:: {
+    global
+    ; 按下lalt+Capslock或win+Capslock时，同样启动 Capslock+ 功能
+    CapsLock:=1
+    KeyWait("Capslock")
+    CapsLock:=""
 }
-allowRunOnClipboardChange:=true
-return
+
+setCapsLock2() {
+    global
+    CapsLock2:=""
+}
+
+clipboardChanged(dataType) {
+    global
+
+    ; 如果有复制操作时，capslock键没有按下，那就是系统原生复制
+    if (allowRunOnClipboardChange && !CapsLock && CLsets["global"]["allowClipboard"] != "0")
+    {
+        try {
+            clipSaver("s")
+        } catch {
+            sleep 100
+            clipSaver("s")
+        }
+        whichClipboardNow:=0
+    }
+    allowRunOnClipboardChange:=true
+}
 
 
 ;----------------------------keys-set-start-----------------------------
-#if CLsets.global.allowClipboard != "0"
-$^v::
-try
-    keyFunc_pasteSystem()
-return
-#if
+#HotIf IsSet(CLSets) && CLSets["Global"]["allowClipboard"] != "0"
+$^v:: {
+    global
+    try
+        keyFunc_pasteSystem()
+}
+#HotIf
 
-#If CapsLock ;when capslock key press and hold
+#HotIf CapsLock
 
-LAlt::return
+LAlt:: return
 
-<!WheelUp::
-try
-    runFunc(keyset.caps_lalt_wheelUp)
-Capslock2:=""
-return
+<!WheelUp:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_wheelUp"])
+    Capslock2:=""
+}
 
-<!WheelDown::
-try
-    runFunc(keyset.caps_lalt_wheelDown)
-Capslock2:=""
-return
+<!WheelDown:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_wheelDown"])
+    Capslock2:=""
+}
 
 ;--::-------------------------
 ;  KEY_TO_NAME := {"a":"a","b":"b","c":"c","d":"d","e":"e","f":"f","g":"g","h":"h","i":"i"
@@ -233,80 +264,92 @@ tab::
 enter::
 esc::
 backspace::
-ralt::
-try
-    runFunc(keyset["caps_" . A_ThisHotkey])
-Capslock2:=""
-Return
+ralt:: {
+    global
+    try
+        runFunc(keyset["caps_" . A_ThisHotkey])
+    Capslock2:=""
+}
 
-`::
-try
-    runFunc(keyset.caps_backQuote)
-Capslock2:=""
-return
-
-
--::
-try
-    runFunc(keyset.caps_minus)
-Capslock2:=""
-return
-
-=::
-try
-    runFunc(keyset.caps_equal)
-Capslock2:=""
-Return
+`:: {
+    global
+    try
+        runFunc(keyset["caps_backQuote"])
+    Capslock2:=""
+}
 
 
-[::
-try
-    runFunc(keyset.caps_leftSquareBracket)
-Capslock2:=""
-Return
+-:: {
+    global
+    try
+        runFunc(keyset["caps_minus"])
+    Capslock2:=""
+}
 
-]::
-try
-    runFunc(keyset.caps_rightSquareBracket)
-Capslock2:=""
-Return
-
-\::
-try
-    runFunc(keyset.caps_backslash)
-Capslock2:=""
-return
-
-`;::
-try
-    runFunc(keyset.caps_semicolon)
-Capslock2:=""
-Return
-
-'::
-try
-    runFunc(keyset.caps_quote)
-Capslock2:=""
-return
+=:: {
+    global
+    try
+        runFunc(keyset["caps_equal"])
+    Capslock2:=""
+}
 
 
-,::
-try
-    runFunc(keyset.caps_comma)
-Capslock2:=""
-Return
+[:: {
+    global
+    try
+        runFunc(keyset["caps_leftSquareBracket"])
+    Capslock2:=""
+}
 
-.::
-try
-    runFunc(keyset.caps_dot)
-Capslock2:=""
-return
+]:: {
+    global
+    try
+        runFunc(keyset["caps_rightSquareBracket"])
+    Capslock2:=""
+}
 
-/::
-try
-    runFunc(keyset.caps_slash)
-Capslock2:=""
-Return
+\:: {
+    global
+    try
+        runFunc(keyset["caps_backslash"])
+    Capslock2:=""
+}
+
+`;:: {
+    global
+    try
+        runFunc(keyset["caps_semicolon"])
+    Capslock2:=""
+}
+
+':: {
+    global
+    try
+        runFunc(keyset["caps_quote"])
+    Capslock2:=""
+}
+
+
+,:: {
+    global
+    try
+        runFunc(keyset["caps_comma"])
+    Capslock2:=""
+}
+
+.:: {
+    global
+    try
+        runFunc(keyset["caps_dot"])
+    Capslock2:=""
+}
+
+/:: {
+    global
+    try
+        runFunc(keyset["caps_slash"])
+    Capslock2:=""
+}
 
 ;  RAlt::
 ;  try
@@ -315,451 +358,524 @@ Return
 ;  return
 
 
-
 ;---------------------caps+lalt----------------
 
-<!a::
-try
-    runFunc(keyset.caps_lalt_a)
-Capslock2:=""
-return
-
-<!b::
-try
-    runFunc(keyset.caps_lalt_b)
-Capslock2:=""
-Return
-
-<!c::
-try
-    runFunc(keyset.caps_lalt_c)
-Capslock2:=""
-return
-
-<!d::
-try
-    runFunc(keyset.caps_lalt_d)
-Capslock2:=""
-Return
-
-<!e::
-try
-    runFunc(keyset.caps_lalt_e)
-Capslock2:=""
-Return
-
-<!f::
-try
-    runFunc(keyset.caps_lalt_f)
-Capslock2:=""
-Return
-
-<!g::
-try
-    runFunc(keyset.caps_lalt_g)
-Capslock2:=""
-Return
-
-<!h::
-try
-    runFunc(keyset.caps_lalt_h)
-Capslock2:=""
-return
-
-<!i::
-try
-    runFunc(keyset.caps_lalt_i)
-Capslock2:=""
-return
-
-<!j::
-try
-    runFunc(keyset.caps_lalt_j)
-Capslock2:=""
-return
-
-<!k::
-try
-    runFunc(keyset.caps_lalt_k)
-Capslock2:=""
-return
-
-<!l::
-try
-    runFunc(keyset.caps_lalt_l)
-Capslock2:=""
-return
-
-<!m::
-try
-    runFunc(keyset.caps_lalt_m)
-Capslock2:=""
-return
-
-<!n::
-try
-    runFunc(keyset.caps_lalt_n)
-Capslock2:=""
-Return
-
-<!o::
-try
-    runFunc(keyset.caps_lalt_o)
-Capslock2:=""
-return
-
-<!p::
-try
-    runFunc(keyset.caps_lalt_p)
-Capslock2:=""
-Return
-
-<!q::
-try
-    runFunc(keyset.caps_lalt_q)
-Capslock2:=""
-return
-
-<!r::
-try
-    runFunc(keyset.caps_lalt_r)
-Capslock2:=""
-Return
-
-<!s::
-try
-    runFunc(keyset.caps_lalt_s)
-Capslock2:=""
-Return
-
-<!t::
-try
-    runFunc(keyset.caps_lalt_t)
-Capslock2:=""
-Return
-
-<!u::
-try
-    runFunc(keyset.caps_lalt_u)
-Capslock2:=""
-return
-
-<!v::
-try
-    runFunc(keyset.caps_lalt_v)
-Capslock2:=""
-Return
-
-<!w::
-try
-    runFunc(keyset.caps_lalt_w)
-Capslock2:=""
-Return
-
-<!x::
-try
-    runFunc(keyset.caps_lalt_x)
-Capslock2:=""
-Return
-
-<!y::
-try
-    runFunc(keyset.caps_lalt_y)
-Capslock2:=""
-return
-
-<!z::
-try
-    runFunc(keyset.caps_lalt_z)
-Capslock2:=""
-Return
-
-<!`::
-    runFunc(keyset.caps_lalt_backquote)
-Capslock2:=""
-return
-
-<!1::
-try
-    runFunc(keyset.caps_lalt_1)
-Capslock2:=""
-return
-
-<!2::
-try
-    runFunc(keyset.caps_lalt_2)
-Capslock2:=""
-return
-
-<!3::
-try
-    runFunc(keyset.caps_lalt_3)
-Capslock2:=""
-return
-
-<!4::
-try
-    runFunc(keyset.caps_lalt_4)
-Capslock2:=""
-return
-
-<!5::
-try
-    runFunc(keyset.caps_lalt_5)
-Capslock2:=""
-return
-
-<!6::
-try
-    runFunc(keyset.caps_lalt_6)
-Capslock2:=""
-return
-
-<!7::
-try
-    runFunc(keyset.caps_lalt_7)
-Capslock2:=""
-return
-
-<!8::
-try
-    runFunc(keyset.caps_lalt_8)
-Capslock2:=""
-return
-
-<!9::
-try
-    runFunc(keyset.caps_lalt_9)
-Capslock2:=""
-Return
-
-<!0::
-try
-    runFunc(keyset.caps_lalt_0)
-Capslock2:=""
-Return
-
-<!-::
-try
-    runFunc(keyset.caps_lalt_minus)
-Capslock2:=""
-return
-
-<!=::
-try
-    runFunc(keyset.caps_lalt_equal)
-Capslock2:=""
-Return
-
-<!BackSpace::
-try
-    runFunc(keyset.caps_lalt_backspace)
-Capslock2:=""
-Return
-
-<!Tab::
-try
-    runFunc(keyset.caps_lalt_tab)
-Capslock2:=""
-Return
-
-<![::
-try
-    runFunc(keyset.caps_lalt_leftSquareBracket)
-Capslock2:=""
-Return
-
-<!]::
-try
-    runFunc(keyset.caps_lalt_rightSquareBracket)
-Capslock2:=""
-Return
-
-<!\::
-try
-    runFunc(keyset.caps_lalt_Backslash)
-Capslock2:=""
-return
-
-<!`;::
-try
-    runFunc(keyset.caps_lalt_semicolon)
-Capslock2:=""
-Return
-
-<!'::
-try
-    runFunc(keyset.caps_lalt_quote)
-Capslock2:=""
-return
-
-<!Enter::
-try
-    runFunc(keyset.caps_lalt_enter)
-Capslock2:=""
-Return
-
-<!,::
-try
-    runFunc(keyset.caps_lalt_comma)
-Capslock2:=""
-Return
-
-<!.::
-try
-    runFunc(keyset.caps_lalt_dot)
-Capslock2:=""
-return
-
-<!/::
-try
-    runFunc(keyset.caps_lalt_slash)
-Capslock2:=""
-Return
-
-<!Space::
-try
-    runFunc(keyset.caps_lalt_space)
-Capslock2:=""
-Return
-
-<!RAlt::
-try
-    runFunc(keyset.caps_lalt_ralt)
-Capslock2:=""
-return
-
-<!F1::
-try
-    runFunc(keyset.caps_lalt_f1)
-Capslock2:=""
-return
-
-<!F2::
-try
-    runFunc(keyset.caps_lalt_f2)
-Capslock2:=""
-return
-
-<!F3::
-try
-    runFunc(keyset.caps_lalt_f3)
-Capslock2:=""
-return
-
-<!F4::
-try
-    runFunc(keyset.caps_lalt_f4)
-Capslock2:=""
-return
-
-<!F5::
-try
-    runFunc(keyset.caps_lalt_f5)
-Capslock2:=""
-return
-
-<!F6::
-try
-    runFunc(keyset.caps_lalt_f6)
-Capslock2:=""
-return
-
-<!F7::
-try
-    runFunc(keyset.caps_lalt_f7)
-Capslock2:=""
-return
-
-<!F8::
-try
-    runFunc(keyset.caps_lalt_f8)
-Capslock2:=""
-return
-
-<!F9::
-try
-    runFunc(keyset.caps_lalt_f9)
-Capslock2:=""
-return
-
-<!F10::
-try
-    runFunc(keyset.caps_lalt_f10)
-Capslock2:=""
-return
-
-<!F11::
-try
-    runFunc(keyset.caps_lalt_f11)
-Capslock2:=""
-return
-
-<!F12::
-try
-    runFunc(keyset.caps_lalt_f12)
-Capslock2:=""
-return
-
-#1::
-try
-    runFunc(keyset.caps_win_1)
-Capslock2:=""
-return
-
-#2::
-try
-    runFunc(keyset.caps_win_2)
-Capslock2:=""
-return
-
-#3::
-try
-    runFunc(keyset.caps_win_3)
-Capslock2:=""
-return
-
-#4::
-try
-    runFunc(keyset.caps_win_4)
-Capslock2:=""
-return
-
-#5::
-try
-    runFunc(keyset.caps_win_5)
-Capslock2:=""
-return
-
-#6::
-try
-    runFunc(keyset.caps_win_6)
-Capslock2:=""
-return
-
-#7::
-try
-    runFunc(keyset.caps_win_7)
-Capslock2:=""
-return
-
-#8::
-try
-    runFunc(keyset.caps_win_8)
-Capslock2:=""
-return
-
-#9::
-try
-    runFunc(keyset.caps_win_9)
-Capslock2:=""
-return
-
-#0::
-try
-    runFunc(keyset.caps_win_0)
-Capslock2:=""
-return
+<!a:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_a"])
+    Capslock2:=""
+}
+
+<!b:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_b"])
+    Capslock2:=""
+}
+
+<!c:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_c"])
+    Capslock2:=""
+}
+
+<!d:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_d"])
+    Capslock2:=""
+}
+
+<!e:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_e"])
+    Capslock2:=""
+}
+
+<!f:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_f"])
+    Capslock2:=""
+}
+
+<!g:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_g"])
+    Capslock2:=""
+}
+
+<!h:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_h"])
+    Capslock2:=""
+}
+
+<!i:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_i"])
+    Capslock2:=""
+}
+
+<!j:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_j"])
+    Capslock2:=""
+}
+
+<!k:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_k"])
+    Capslock2:=""
+}
+
+<!l:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_l"])
+    Capslock2:=""
+}
+
+<!m:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_m"])
+    Capslock2:=""
+}
+
+<!n:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_n"])
+    Capslock2:=""
+}
+
+<!o:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_o"])
+    Capslock2:=""
+}
+
+<!p:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_p"])
+    Capslock2:=""
+}
+
+<!q:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_q"])
+    Capslock2:=""
+}
+
+<!r:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_r"])
+    Capslock2:=""
+}
+
+<!s:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_s"])
+    Capslock2:=""
+}
+
+<!t:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_t"])
+    Capslock2:=""
+}
+
+<!u:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_u"])
+    Capslock2:=""
+}
+
+<!v:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_v"])
+    Capslock2:=""
+}
+
+<!w:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_w"])
+    Capslock2:=""
+}
+
+<!x:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_x"])
+    Capslock2:=""
+}
+
+<!y:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_y"])
+    Capslock2:=""
+}
+
+<!z:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_z"])
+    Capslock2:=""
+}
+
+<!`:: {
+    global
+        runFunc(keyset["caps_lalt_backquote"])
+    Capslock2:=""
+}
+
+<!1:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_1"])
+    Capslock2:=""
+}
+
+<!2:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_2"])
+    Capslock2:=""
+}
+
+<!3:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_3"])
+    Capslock2:=""
+}
+
+<!4:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_4"])
+    Capslock2:=""
+}
+
+<!5:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_5"])
+    Capslock2:=""
+}
+
+<!6:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_6"])
+    Capslock2:=""
+}
+
+<!7:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_7"])
+    Capslock2:=""
+}
+
+<!8:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_8"])
+    Capslock2:=""
+}
+
+<!9:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_9"])
+    Capslock2:=""
+}
+
+<!0:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_0"])
+    Capslock2:=""
+}
+
+<!-:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_minus"])
+    Capslock2:=""
+}
+
+<!=:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_equal"])
+    Capslock2:=""
+}
+
+<!BackSpace:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_backspace"])
+    Capslock2:=""
+}
+
+<!Tab:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_tab"])
+    Capslock2:=""
+}
+
+<![:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_leftSquareBracket"])
+    Capslock2:=""
+}
+
+<!]:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_rightSquareBracket"])
+    Capslock2:=""
+}
+
+<!\:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_Backslash"])
+    Capslock2:=""
+}
+
+<!`;:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_semicolon"])
+    Capslock2:=""
+}
+
+<!':: {
+    global
+    try
+        runFunc(keyset["caps_lalt_quote"])
+    Capslock2:=""
+}
+
+<!Enter:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_enter"])
+    Capslock2:=""
+}
+
+<!,:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_comma"])
+    Capslock2:=""
+}
+
+<!.:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_dot"])
+    Capslock2:=""
+}
+
+<!/:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_slash"])
+    Capslock2:=""
+}
+
+<!Space:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_space"])
+    Capslock2:=""
+}
+
+<!RAlt:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_ralt"])
+    Capslock2:=""
+}
+
+<!F1:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_f1"])
+    Capslock2:=""
+}
+
+<!F2:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_f2"])
+    Capslock2:=""
+}
+
+<!F3:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_f3"])
+    Capslock2:=""
+}
+
+<!F4:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_f4"])
+    Capslock2:=""
+}
+
+<!F5:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_f5"])
+    Capslock2:=""
+}
+
+<!F6:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_f6"])
+    Capslock2:=""
+}
+
+<!F7:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_f7"])
+    Capslock2:=""
+}
+
+<!F8:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_f8"])
+    Capslock2:=""
+}
+
+<!F9:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_f9"])
+    Capslock2:=""
+}
+
+<!F10:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_f10"])
+    Capslock2:=""
+}
+
+<!F11:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_f11"])
+    Capslock2:=""
+}
+
+<!F12:: {
+    global
+    try
+        runFunc(keyset["caps_lalt_f12"])
+    Capslock2:=""
+}
+
+#1:: {
+    global
+    try
+        runFunc(keyset["caps_win_1"])
+    Capslock2:=""
+}
+
+#2:: {
+    global
+    try
+        runFunc(keyset["caps_win_2"])
+    Capslock2:=""
+}
+
+#3:: {
+    global
+    try
+        runFunc(keyset["caps_win_3"])
+    Capslock2:=""
+}
+
+#4:: {
+    global
+    try
+        runFunc(keyset["caps_win_4"])
+    Capslock2:=""
+}
+
+#5:: {
+    global
+    try
+        runFunc(keyset["caps_win_5"])
+    Capslock2:=""
+}
+
+#6:: {
+    global
+    try
+        runFunc(keyset["caps_win_6"])
+    Capslock2:=""
+}
+
+#7:: {
+    global
+    try
+        runFunc(keyset["caps_win_7"])
+    Capslock2:=""
+}
+
+#8:: {
+    global
+    try
+        runFunc(keyset["caps_win_8"])
+    Capslock2:=""
+}
+
+#9:: {
+    global
+    try
+        runFunc(keyset["caps_win_9"])
+    Capslock2:=""
+}
+
+#0:: {
+    global
+    try
+        runFunc(keyset["caps_win_0"])
+    Capslock2:=""
+}
 ;  #s::
 ;      keyFunc_activateSideWin("l")
 ;  Capslock2:=""
@@ -816,13 +932,4 @@ return
 ;  return
 
 
-
-#If
-
-
-
-
-GuiClose:
-GuiEscape:
-Gui, Cancel
-return
+#HotIf

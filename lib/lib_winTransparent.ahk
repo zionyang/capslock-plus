@@ -1,96 +1,106 @@
-winTransparentInit:
-global winTranSetting, transpWinId, allowWinTranspToggle, transp
+winTransparentInit() {
+    global
+    winTranSetting := false
+    transpWinId := 0
+    allowWinTranspToggle := false
+    transp := 0
 
-; 窗口透明度
-;  transp:=CLSets.Global.mouseSpeed
+    ; 窗口透明度
+    ;  transp:=CLSets.Global.mouseSpeed
 
-return
+}
 
 winTransparent(){
+    global winTranSetting, allowWinTranspToggle, transpWinId, transp
     if(!winTranSetting){ ; 按下按下后只有第一次生效
         winTranSetting:=true
         allowWinTranspToggle:=true
 
         transpWinId:=WinExist("A")
 
-        WinGet, transp, Transparent, ahk_id %transpWinId%
+        transp := WinGetTransparent(transpWinId)
 
-        setTimer, winTranspKeyCheck, 50
+        SetTimer(winTranspKeyCheck, 50)
 
-        setTimer, checkIfTranspToggle, -300 ; 快速短按的话反转窗口的透明度
+        SetTimer(checkIfTranspToggle, -300) ; 快速短按的话反转窗口的透明度
     }
-    
+
     return
 }
 
 
-checkIfTranspToggle:
-allowWinTranspToggle:=false
-return
-
-winTranspReduce:
-;  if(!transp)
-;      WinGet, transp, Transparent, ahk_id %transpWinId%
-if(!transp)
-    transp:=245
-transp-=10
-if(transp<15)
-    transp:=15
-
-WinSet, Transparent, %transp%, ahk_id %transpWinId%
-return
-
-
-winTranspAdd:
-;  if(!transp)
-;      WinGet, transp, Transparent, ahk_id %transpWinId%
-if(!transp or transp=255)
-    return
-
-transp+=10
-if(transp>255){
-    transp:=255
-    WinSet, Transparent, off, ahk_id %transpWinId%
-    WinSet, Redraw
-    return
+checkIfTranspToggle() {
+    global
+    allowWinTranspToggle:=false
 }
 
-WinSet, Transparent, %transp%, ahk_id %transpWinId%
-return
+winTranspReduce() {
+    global
+    ;  if(!transp)
+    ;      WinGet, transp, Transparent, ahk_id %transpWinId%
+    if(!transp)
+        transp:=245
+    transp-=10
+    if(transp<15)
+        transp:=15
+
+    WinSetTransparent(transp, transpWinId)
+}
 
 
+winTranspAdd() {
+    global
+    ;  if(!transp)
+    ;      WinGet, transp, Transparent, ahk_id %transpWinId%
+    if(!transp or transp=255)
+        return
 
-winTranspKeyCheck:
-if(!GetKeyState("f4", "P") || !Capslock){
-    setTimer, checkIfTranspToggle, off ; 关闭短按切换透明度
-    setTimer, winTranspKeyCheck, off
-    
-    if(allowWinTranspToggle){
+    transp+=10
+    if(transp>255){
+        transp:=255
+        WinSetTransparent("off", transpWinId)
+        WinRedraw()
+        return
+    }
 
-        ;  WinGet, transp, Transparent, ahk_id %transpWinId%
-        if(transp){
-            WinSet, Transparent, off, ahk_id %transpWinId%
-            WinSet, Redraw
+    WinSetTransparent(transp, transpWinId)
+}
+
+
+winTranspKeyCheck() {
+    global
+    if(!GetKeyState("f4", "P") || !Capslock){
+        SetTimer(checkIfTranspToggle, 0) ; 关闭短按切换透明度
+        SetTimer(winTranspKeyCheck, 0)
+
+        if(allowWinTranspToggle){
+
+            ;  WinGet, transp, Transparent, ahk_id %transpWinId%
+            if(transp){
+                WinSetTransparent("off", transpWinId)
+                WinRedraw()
+            }
+            else
+                WinSetTransparent(170, transpWinId)
+            ;  msgbox, 0
         }
-        else
-            WinSet, Transparent, 170, ahk_id %transpWinId%
-        ;  msgbox, 0
+        ;  msgbox,1
+        winTranSetting:=false
+        ;  transp:=""
     }
-    ;  msgbox,1
-    winTranSetting:=false
-    ;  transp:=""
 }
-return
 
-#if winTranSetting
+#HotIf winTranSetting
 
-WheelUp::
-;  send, 1
-gosub, winTranspAdd
-return
+WheelUp:: {
+    global
+    ;  send, 1
+    winTranspAdd()
+}
 
-WheelDown::
-;  send, 2
-gosub, winTranspReduce
-
-#if
+WheelDown:: {
+    global
+    ;  send, 2
+    winTranspReduce()
+}
+#HotIf
