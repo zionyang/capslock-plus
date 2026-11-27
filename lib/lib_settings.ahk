@@ -125,9 +125,7 @@ getShortSetKey(str) {
 settingsSectionInit(section) {
     settingsFile := "CapsLock+settings.ini"
     qbarSection := section = "QSearch" || section = "QRun" || section = "QWeb"
-    try rows := IniRead(settingsFile, section)
-    catch OSError
-        rows := ""
+    rows := IniRead(settingsFile, section, , "")
 
     current := lookup()
     previous := CLSets.Has(section) ? CLSets[section] : lookup()

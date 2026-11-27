@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Interpreter, [switch]$MigrationChecks)
+param([Parameter(Mandatory)][string]$Interpreter, [switch]$MigrationChecks, [switch]$SparseSettings)
 
 $ErrorActionPreference = 'Stop'
 $Interpreter = (Resolve-Path -LiteralPath $Interpreter).Path
@@ -109,6 +109,9 @@ public static class CapsLockPlusStartup {
 
 $name = 'CapsLockPlusCheck-' + [Guid]::NewGuid().ToString('N')
 $scratch = (New-Item -ItemType Directory -Path ([IO.Path]::Combine([IO.Path]::GetTempPath(), $name))).FullName
+if ($SparseSettings) {
+    [IO.File]::WriteAllText((Join-Path $scratch 'CapsLock+settings.ini'), "[Global]`r`nautostart=0`r`n")
+}
 $result = [CapsLockPlusStartup]::Run($Interpreter, $entry, $scratch, $name, $checks)
 $logPath = Join-Path $scratch 'startup-check.log'
 $log = if (Test-Path -LiteralPath $logPath) { Get-Content -Raw -LiteralPath $logPath } else { '' }
