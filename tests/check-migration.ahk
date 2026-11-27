@@ -7,6 +7,7 @@
 runMigrationChecks() {
     checkShortcutFiles()
     checkKeySettings()
+    checkLeftAltHotkeyVariants()
     checkClipboardMigration()
     checkWindowMigration()
     checkQbarMigration()
@@ -39,6 +40,17 @@ checkShortcutFiles() {
 check(condition, message) {
     if !condition
         throw Error(message)
+}
+
+checkLeftAltHotkeyVariants() {
+    ; Verify registration while suspended; physical key replay is a separate desktop check.
+    HotIf("capsLeftAltDown()")
+    try {
+        for key in ["q", "c", "v", "x", "1", "Tab", "/", "F7", "RAlt", "WheelUp", "WheelDown"] {
+            Hotkey(key)
+            Hotkey("<!" key)
+        }
+    } finally HotIf()
 }
 
 keyFunc_migrationProbe(args*) {

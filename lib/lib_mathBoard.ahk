@@ -45,7 +45,7 @@ mathBoard_Close(gui, *) {
 }
 
 ;-----------------------in calculator GUI start-------------
-#HotIf WinActive("Math Board") && GetKeyState("CapsLock","T")
+#HotIf WinActive("Math Board") && GetKeyState("CapsLock","T") && !capsLeftAltDown()
 u:: sendinput("{7}")
 i:: sendinput("{8}")
 o:: sendinput("{9}")
@@ -83,8 +83,12 @@ p:: sendinput("{U+002a}")
 +[:: sendinput("{U+002f}")
 
 
-NumpadEnter::
-enter:: {
+NumpadEnter:: mathBoardEnter()
+
+#HotIf WinActive("Math Board") && !capsLeftAltDown()
+enter:: mathBoardEnter()
+
+mathBoardEnter() {
     global
     saved := beginClipboardEdit()
     try {
@@ -118,6 +122,7 @@ enter:: {
     } finally restoreClipboardEdit(saved)
 }
 
+#HotIf WinActive("Math Board")
 ^NumpadEnter::
 ^enter:: {
     global

@@ -72,7 +72,7 @@ winTranspKeyCheck() {
     }
 }
 
-#HotIf winTranSetting
+#HotIf winTranSetting && !capsLeftAltDown()
 
 WheelUp:: {
     global

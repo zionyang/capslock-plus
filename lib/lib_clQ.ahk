@@ -139,7 +139,7 @@ qrunObjIconInit() {
 
 }
 
-#HotIf GuiHwnd && WinActive(GuiHwnd) && CapsLock
+#HotIf GuiHwnd && WinActive(GuiHwnd) && CapsLock && !capsLeftAltDown()
 ;  d::
 ;  ControlFocus, , ahk_id %LV_show_Hwnd%
 ;  SendInput, {Down}
@@ -192,7 +192,7 @@ qrunObjIconInit() {
 #HotIf
 
 
-#HotIf GuiHwnd && WinActive(GuiHwnd)
+#HotIf GuiHwnd && WinActive(GuiHwnd) && !capsLeftAltDown()
 tab:: {
     if !qbarList.Visible {
         if qbarList.GetCount() {
@@ -241,6 +241,7 @@ qbarSetCaret(position) {
     SendMessage(0xB1, position, position, qbarEdit.Hwnd)
 }
 
+#HotIf GuiHwnd && WinActive(GuiHwnd)
 Down:: qbarNavigate(1)
 Up:: qbarNavigate(-1)
 
@@ -259,6 +260,7 @@ listViewIndexSel(num)
 }
 
 
+#HotIf GuiHwnd && WinActive(GuiHwnd) && !capsLeftAltDown()
 /::
 \:: {
     global

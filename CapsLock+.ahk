@@ -164,6 +164,10 @@ setCapsLock2() {
     CapsLock2:=""
 }
 
+capsLeftAltDown() {
+    return CapsLock && GetKeyState("LAlt", "P")
+}
+
 clipboardChanged(dataType) {
     Critical(true)
     if !CapsLock && CLSets["Global"]["allowClipboard"]
@@ -183,6 +187,9 @@ $^v:: {
 
 LAlt:: return
 
+; The blocked Alt-down is still physically held, but may not match <!.
+#HotIf capsLeftAltDown()
+WheelUp::
 <!WheelUp:: {
     global
     try
@@ -190,6 +197,7 @@ LAlt:: return
     Capslock2:=""
 }
 
+WheelDown::
 <!WheelDown:: {
     global
     try
@@ -197,6 +205,7 @@ LAlt:: return
     Capslock2:=""
 }
 
+#HotIf CapsLock && !capsLeftAltDown()
 ;--::-------------------------
 ;  KEY_TO_NAME := {"a":"a","b":"b","c":"c","d":"d","e":"e","f":"f","g":"g","h":"h","i":"i"
 ;    ,"j":"j","k":"k","l":"l","m":"m","n":"n","o":"o","p":"p","q":"q","r":"r"
@@ -362,6 +371,8 @@ ralt:: {
 
 ;---------------------caps+lalt----------------
 
+#HotIf capsLeftAltDown()
+a::
 <!a:: {
     global
     try
@@ -369,6 +380,7 @@ ralt:: {
     Capslock2:=""
 }
 
+b::
 <!b:: {
     global
     try
@@ -376,6 +388,7 @@ ralt:: {
     Capslock2:=""
 }
 
+c::
 <!c:: {
     global
     try
@@ -383,6 +396,7 @@ ralt:: {
     Capslock2:=""
 }
 
+d::
 <!d:: {
     global
     try
@@ -390,6 +404,7 @@ ralt:: {
     Capslock2:=""
 }
 
+e::
 <!e:: {
     global
     try
@@ -397,6 +412,7 @@ ralt:: {
     Capslock2:=""
 }
 
+f::
 <!f:: {
     global
     try
@@ -404,6 +420,7 @@ ralt:: {
     Capslock2:=""
 }
 
+g::
 <!g:: {
     global
     try
@@ -411,6 +428,7 @@ ralt:: {
     Capslock2:=""
 }
 
+h::
 <!h:: {
     global
     try
@@ -418,6 +436,7 @@ ralt:: {
     Capslock2:=""
 }
 
+i::
 <!i:: {
     global
     try
@@ -425,6 +444,7 @@ ralt:: {
     Capslock2:=""
 }
 
+j::
 <!j:: {
     global
     try
@@ -432,6 +452,7 @@ ralt:: {
     Capslock2:=""
 }
 
+k::
 <!k:: {
     global
     try
@@ -439,6 +460,7 @@ ralt:: {
     Capslock2:=""
 }
 
+l::
 <!l:: {
     global
     try
@@ -446,6 +468,7 @@ ralt:: {
     Capslock2:=""
 }
 
+m::
 <!m:: {
     global
     try
@@ -453,6 +476,7 @@ ralt:: {
     Capslock2:=""
 }
 
+n::
 <!n:: {
     global
     try
@@ -460,6 +484,7 @@ ralt:: {
     Capslock2:=""
 }
 
+o::
 <!o:: {
     global
     try
@@ -467,6 +492,7 @@ ralt:: {
     Capslock2:=""
 }
 
+p::
 <!p:: {
     global
     try
@@ -474,6 +500,7 @@ ralt:: {
     Capslock2:=""
 }
 
+q::
 <!q:: {
     global
     try
@@ -481,6 +508,7 @@ ralt:: {
     Capslock2:=""
 }
 
+r::
 <!r:: {
     global
     try
@@ -488,6 +516,7 @@ ralt:: {
     Capslock2:=""
 }
 
+s::
 <!s:: {
     global
     try
@@ -495,6 +524,7 @@ ralt:: {
     Capslock2:=""
 }
 
+t::
 <!t:: {
     global
     try
@@ -502,6 +532,7 @@ ralt:: {
     Capslock2:=""
 }
 
+u::
 <!u:: {
     global
     try
@@ -509,6 +540,7 @@ ralt:: {
     Capslock2:=""
 }
 
+v::
 <!v:: {
     global
     try
@@ -516,6 +548,7 @@ ralt:: {
     Capslock2:=""
 }
 
+w::
 <!w:: {
     global
     try
@@ -523,6 +556,7 @@ ralt:: {
     Capslock2:=""
 }
 
+x::
 <!x:: {
     global
     try
@@ -530,6 +564,7 @@ ralt:: {
     Capslock2:=""
 }
 
+y::
 <!y:: {
     global
     try
@@ -537,6 +572,7 @@ ralt:: {
     Capslock2:=""
 }
 
+z::
 <!z:: {
     global
     try
@@ -544,12 +580,14 @@ ralt:: {
     Capslock2:=""
 }
 
+`::
 <!`:: {
     global
         runFunc(keyset["caps_lalt_backquote"])
     Capslock2:=""
 }
 
+1::
 <!1:: {
     global
     try
@@ -557,6 +595,7 @@ ralt:: {
     Capslock2:=""
 }
 
+2::
 <!2:: {
     global
     try
@@ -564,6 +603,7 @@ ralt:: {
     Capslock2:=""
 }
 
+3::
 <!3:: {
     global
     try
@@ -571,6 +611,7 @@ ralt:: {
     Capslock2:=""
 }
 
+4::
 <!4:: {
     global
     try
@@ -578,6 +619,7 @@ ralt:: {
     Capslock2:=""
 }
 
+5::
 <!5:: {
     global
     try
@@ -585,6 +627,7 @@ ralt:: {
     Capslock2:=""
 }
 
+6::
 <!6:: {
     global
     try
@@ -592,6 +635,7 @@ ralt:: {
     Capslock2:=""
 }
 
+7::
 <!7:: {
     global
     try
@@ -599,6 +643,7 @@ ralt:: {
     Capslock2:=""
 }
 
+8::
 <!8:: {
     global
     try
@@ -606,6 +651,7 @@ ralt:: {
     Capslock2:=""
 }
 
+9::
 <!9:: {
     global
     try
@@ -613,6 +659,7 @@ ralt:: {
     Capslock2:=""
 }
 
+0::
 <!0:: {
     global
     try
@@ -620,6 +667,7 @@ ralt:: {
     Capslock2:=""
 }
 
+-::
 <!-:: {
     global
     try
@@ -627,6 +675,7 @@ ralt:: {
     Capslock2:=""
 }
 
+=::
 <!=:: {
     global
     try
@@ -634,6 +683,7 @@ ralt:: {
     Capslock2:=""
 }
 
+BackSpace::
 <!BackSpace:: {
     global
     try
@@ -641,6 +691,7 @@ ralt:: {
     Capslock2:=""
 }
 
+Tab::
 <!Tab:: {
     global
     try
@@ -648,6 +699,7 @@ ralt:: {
     Capslock2:=""
 }
 
+[::
 <![:: {
     global
     try
@@ -655,6 +707,7 @@ ralt:: {
     Capslock2:=""
 }
 
+]::
 <!]:: {
     global
     try
@@ -662,6 +715,7 @@ ralt:: {
     Capslock2:=""
 }
 
+\::
 <!\:: {
     global
     try
@@ -669,6 +723,7 @@ ralt:: {
     Capslock2:=""
 }
 
+`;::
 <!`;:: {
     global
     try
@@ -676,6 +731,7 @@ ralt:: {
     Capslock2:=""
 }
 
+'::
 <!':: {
     global
     try
@@ -683,6 +739,7 @@ ralt:: {
     Capslock2:=""
 }
 
+Enter::
 <!Enter:: {
     global
     try
@@ -690,6 +747,7 @@ ralt:: {
     Capslock2:=""
 }
 
+,::
 <!,:: {
     global
     try
@@ -697,6 +755,7 @@ ralt:: {
     Capslock2:=""
 }
 
+.::
 <!.:: {
     global
     try
@@ -704,6 +763,7 @@ ralt:: {
     Capslock2:=""
 }
 
+/::
 <!/:: {
     global
     try
@@ -711,6 +771,7 @@ ralt:: {
     Capslock2:=""
 }
 
+Space::
 <!Space:: {
     global
     try
@@ -718,6 +779,7 @@ ralt:: {
     Capslock2:=""
 }
 
+RAlt::
 <!RAlt:: {
     global
     try
@@ -725,6 +787,7 @@ ralt:: {
     Capslock2:=""
 }
 
+F1::
 <!F1:: {
     global
     try
@@ -732,6 +795,7 @@ ralt:: {
     Capslock2:=""
 }
 
+F2::
 <!F2:: {
     global
     try
@@ -739,6 +803,7 @@ ralt:: {
     Capslock2:=""
 }
 
+F3::
 <!F3:: {
     global
     try
@@ -746,6 +811,7 @@ ralt:: {
     Capslock2:=""
 }
 
+F4::
 <!F4:: {
     global
     try
@@ -753,6 +819,7 @@ ralt:: {
     Capslock2:=""
 }
 
+F5::
 <!F5:: {
     global
     try
@@ -760,6 +827,7 @@ ralt:: {
     Capslock2:=""
 }
 
+F6::
 <!F6:: {
     global
     try
@@ -767,6 +835,7 @@ ralt:: {
     Capslock2:=""
 }
 
+F7::
 <!F7:: {
     global
     try
@@ -774,6 +843,7 @@ ralt:: {
     Capslock2:=""
 }
 
+F8::
 <!F8:: {
     global
     try
@@ -781,6 +851,7 @@ ralt:: {
     Capslock2:=""
 }
 
+F9::
 <!F9:: {
     global
     try
@@ -788,6 +859,7 @@ ralt:: {
     Capslock2:=""
 }
 
+F10::
 <!F10:: {
     global
     try
@@ -795,6 +867,7 @@ ralt:: {
     Capslock2:=""
 }
 
+F11::
 <!F11:: {
     global
     try
@@ -802,6 +875,7 @@ ralt:: {
     Capslock2:=""
 }
 
+F12::
 <!F12:: {
     global
     try
@@ -809,6 +883,7 @@ ralt:: {
     Capslock2:=""
 }
 
+#HotIf CapsLock
 #1:: {
     global
     try
