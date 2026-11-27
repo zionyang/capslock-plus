@@ -13,6 +13,10 @@ qbar := 0
 transGuiHwnd := 0
 translationGui := 0
 CalcGui := 0
+CapsLock := CapsLock2 := ctrlZ := 0
+winTapedX := -1
+GuiHwnd := 0
+winTranSetting := false
 clipboardSlots := Map(0, "", 1, "", 2, "")
 whichClipboardNow := 0
 clipboardSequence := -1
@@ -63,10 +67,6 @@ ProcessSetPriority("High")
 A_IconHidden := false
 
 CLversion := "Version: 3.3.0.0 | 2023-10-22`n`nCopyright Junkai Chen"
-CapsLock := CapsLock2 := ctrlZ := 0
-winTapedX := -1
-GuiHwnd := 0
-winTranSetting := false
 initAll()
 OnClipboardChange(clipboardChanged)
 OnExit(restoreSystemClipboard)
