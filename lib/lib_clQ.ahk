@@ -1443,11 +1443,11 @@ submitQbar(ctrlDn := false) {
 
         cmd := StrSplit(RegExReplace(inputStr, "[ \t]+", " "), " ")
         cmd0 := cmd.Length
-        cmd1 := cmd.Get(1, "")
-        cmd2 := cmd.Get(2, "")
+        cmd1 := cmd0 ? cmd[1] : ""
 
         if(cmd0>=3) ;command section >= 3
         {
+            cmd2 := cmd[2]
             paramStr := RegExReplace(inputStr, "^\S+\s+\S+\s+")
             paramStr:=trim(paramStr)
 

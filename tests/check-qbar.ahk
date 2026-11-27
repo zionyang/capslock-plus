@@ -44,6 +44,8 @@ checkQbarMigration() {
         check(qbarMigrationSubmitted, "Qbar submit dispatches the developer callback")
         check(!DllCall("IsWindowVisible", "Ptr", GuiHwnd), "Qbar hides on submit")
 
+        checkQbarLocalSubmit(file)
+
         showQbar("")
         SetTimer(closeWhenUnfocus, 0)
         PostMessage(0x10, 0, 0, , GuiHwnd)
@@ -82,4 +84,30 @@ checkQbarMigration() {
 
 qbarMigrationSubmit() {
     global qbarMigrationSubmitted := true
+}
+
+checkQbarLocalSubmit(file) {
+    FileAppend('#NoTrayIcon`nFileAppend("ran", A_ScriptDir "\qbar-local-result.txt")`n',
+        "qbar-local-fixture.ahk", "UTF-8")
+    IniWrite('"' A_AhkPath '" qbar-local-fixture.ahk', file, "QRun", "qbar-local")
+    FileSetTime(DateAdd(A_Now, 8, "Seconds"), file)
+    monitorSettingsFile()
+
+    showQbar("")
+    SetTimer(closeWhenUnfocus, 0)
+    qbarSetInput("qbar-loc")
+    check(qbarSelected() = "qbar-local", "Qbar selects the single-word local alias")
+    submitQbar()
+    Loop 80 {
+        if FileExist("qbar-local-result.txt")
+            break
+        Sleep(50)
+    }
+    check(FileExist("qbar-local-result.txt") && FileRead("qbar-local-result.txt") = "ran",
+        "A single-word Qbar selection runs the local command")
+
+    showQbar("")
+    SetTimer(closeWhenUnfocus, 0)
+    submitQbar()
+    check(!DllCall("IsWindowVisible", "Ptr", GuiHwnd), "Submitting an empty Qbar closes it")
 }
