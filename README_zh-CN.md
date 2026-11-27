@@ -9,26 +9,27 @@
 
 ---
 
-master 分支：v3.0+
-
-v2 分支：v2.x
+此分支使用 AutoHotkey v2。原版源码基线保存在 `legacy-v3.3.0.0` 标签。
 
 [官网（说明文档）](https://capslox.com/capslock-plus/)
 
 
-## 怎么运行Capslock+的源码？
-1. 下载 [AutoHotkey (v1.1.+)](http://www.ahkscript.org/)，并安装。
-2. 从 GitHub 下载 Capslock+ 源码。
-3. 运行`Capslock+.ahk`。
+## 怎么运行 CapsLock+ 的源码？
+
+1. 在 Windows 安装 [AutoHotkey v2](https://www.autohotkey.com/)。
+2. 获取此分支的源码，使用 v2 解释器运行 `CapsLock+.ahk`。
+3. 首次启动会请求管理员权限，并在脚本目录生成 INI。迁移时可将原 `CapsLock+settings.ini` 和窗口绑定记录的副本放到该目录。
+
+测试进度和回退方法见 [迁移与验收规范](docs/ahk-v2-migration.md)。
 
 ## 怎么修改某个热键为自定义功能？
-1. 在 `/userAHK/main.ahk`，编写自定义的按键功能函数，例如 `keyFunc_example1`
+1. 在 `userAHK/main.ahk` 编写 v2 函数，并在现有的 `registerUserKeyFunctions()` 中用 `registerKeyFunctions` 注册。内置的 `keyFunc_example1` 已注册。
 2. 在 `CapsLock+settings.ini` 的 [Keys] 字段下添加设置按键设置，例如：
     `caps_f7=keyFunc_example1`
 3. 保存后重载 Capslock+ (Capslock+F5)
 4. 之后再按下 `CapsLock+F7` 就可以触发该函数。
 
-* 为了避免按键设置会调到内部函数，所以规定了所有函数以`keyfunc_`开头
+可在 INI 里使用的自定义函数以 `keyFunc_` 开头。函数名不区分大小写，可省略空括号，也可传入最多三个按 CSV 规则解析的字符串参数。
 
 下面提供一个例子：
 
@@ -42,28 +43,18 @@ v2 分支：v2.x
 
 1. 把下面代码复制到`/userAHK/main.ahk`里：
 ```ahk
-keyfunc_listary(){
-    ; 获取选中的文字
-    selText:=getSelText()
-
-    ; 发送 win+F 按键（Listary默认的呼出快捷键），呼出Listary
-    sendinput, #{f}
-
-    ; 等待 Listary 输入框打开
-    winwait, ahk_exe Listary.exe, , 0.5
-
-    ; 如果有选中文字的话
-    if(selText){
-        ; 在选中的字前面加上"gg "，使用 google 搜索
-        selText:="gg " . selText
-
-        ; 输出刚才复制的文字，并按一下`home`键将光标移到开头，以方便加入其它关键词
-        sendinput, %selText%{home}
+keyFunc_listary() {
+    selectedText := getSelText()
+    SendInput("#{f}")
+    if WinWait("ahk_exe Listary.exe", , 0.5) && selectedText {
+        SendText("gg " selectedText)
+        SendInput("{Home}")
     }
 }
 ```
 
-2. 在`CapsLock+settings.ini` `[keys]`设置：`caps_q=keyfunc_listary()`，保存，按下`CapsLock+F5`重载，搞定。
+2. 在现有的 `registerUserKeyFunctions()` 函数内添加 `registerKeyFunctions(keyFunc_listary)`。
+3. 在 `CapsLock+settings.ini` 的 `[Keys]` 下设置 `caps_q=keyFunc_listary()`，保存后按 `CapsLock+F5` 重新加载。
 
 ## 怎么修改原有的功能？
 `CapsLock+.ahk`是入口文件，其他所有依赖文件都扔`/lib`里了，各文件说明如下：
@@ -79,7 +70,7 @@ keyfunc_listary(){
 |lib_json.ahk|json库|
 |lib_keysFunction.ahk|几乎所有按键功能都在这实现|
 |lib_keysSet.ahk|热键布局|
-|lib_language.ahk|程序用到的字符串放到这|
+|language/|界面文案和 INI 模板|
 |lib_loadAnimation.ahk|程序加载动画|
 |lib_mathBoard.ahk|计算板|
 |lib_mouseSpeed.ahk|鼠标变速|

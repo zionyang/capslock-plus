@@ -9,26 +9,27 @@ English | [中文](README_zh-CN.md)
 
 ---
 
-master branch: v3.0+
-
-v2 branch: v2.x
+This branch uses AutoHotkey v2. The original source is available at the `legacy-v3.3.0.0` tag.
 
 [Docs](https://capslox.com/capslock-plus/en.html)
 
 
 ## How to run the source code?
-1. Download and install [AutoHotkey (v1.1.+)](http://www.ahkscript.org/)
-2. Clone the Capslock+ source code
-3. Run `Capslock+.ahk`
+
+1. Install [AutoHotkey v2](https://www.autohotkey.com/) on Windows.
+2. Get the source from this branch and run `CapsLock+.ahk` with the v2 interpreter.
+3. CapsLock+ requests administrator privileges at startup and creates INI files beside the script. To migrate your settings, copy your existing `CapsLock+settings.ini` and window binding records to that directory.
+
+See the [migration and verification notes](docs/ahk-v2-migration.md) for test status and rollback.
 
 ## How to set a custom function to a hotkey?
-1. There is a key function `keyFunc_example2` in demo.ahk.
+1. Define a v2 function in `userAHK/main.ahk` and register it with `registerKeyFunctions` inside the existing `registerUserKeyFunctions()` function. The bundled `keyFunc_example2` is already registered.
 2. Add below setting under the [Keys] section in `CapsLock+settings.ini`:
     `caps_f7=keyFunc_example2`
 3. Save, reload Capslock+ (CapsLock+F5)
 4. Press `CapsLock+F7` to invoke the function
 
-* In order to avoid calling the internal functions, all the key functions are restricted to start with `keyfunc_`
+Custom actions in the INI use the `keyFunc_` prefix. Names are case-insensitive. You can use a bare name, empty parentheses, or up to three CSV string arguments.
 
 An example here:
 
@@ -42,29 +43,18 @@ We can make it like this:
 
 1. Copy the following code to `/userAHK/main.ahk`:
 ```ahk
-keyfunc_listary(){
-    ; Get the selected text
-    selText:=getSelText()
-
-    ; Send win+F (the default hotkey of Listary) to activate Listary
-    sendinput, #{f}
-
-    ; Wait until Listary is activated
-    winwait, ahk_exe Listary.exe, , 0.5
-
-    ; If there is any selected text
-    if(selText){
-        ; Add "gg " before the selected text to google
-        selText:="gg " . selText
-
-        ; Fill the text, and press `home` key to move the cursor to the beginning,
-        ; in order to add other keywords if you need.
-        sendinput, %selText%{home}
+keyFunc_listary() {
+    selectedText := getSelText()
+    SendInput("#{f}")
+    if WinWait("ahk_exe Listary.exe", , 0.5) && selectedText {
+        SendText("gg " selectedText)
+        SendInput("{Home}")
     }
 }
 ```
 
-2. Add a setting `caps_q=keyfunc_listary()` under `[Keys]` section in `CapsLock+settings.ini`, save, press `CapsLock+F5` to reload, done.
+2. In the existing `registerUserKeyFunctions()` function, add `registerKeyFunctions(keyFunc_listary)`.
+3. Set `caps_q=keyFunc_listary()` under `[Keys]` in `CapsLock+settings.ini`, save, and press `CapsLock+F5` to reload.
 
 ## How to modify the original functions?
 `CapsLock+.ahk` is the entry file, library files are in the `/lib` folder,
