@@ -1,48 +1,21 @@
 ﻿;为了避免在IDE里Ctrl+C会复制一行，写个函数来获取
-getSelText_testVersion()
-{
-    ClipboardOld:=ClipboardAll()
-    A_Clipboard:=""
-    SendInput("+{Left}^{c}+{Right}")
-    clipReady := ClipWait(0.1)
-    if(clipReady)
-    {
-        selText:=A_Clipboard
-        A_Clipboard:=ClipboardOld
-        ;~ MsgBox, % "@" . Asc(selText) . "@"
-        ;~ MsgBox, % StrLen(selText)
-        if(Ord(selText)!=13&&StrLen(selText)>1)
-        {
-            return SubStr(selText, 2)
-        }
-        else
-        {
-            return
-        }
-    }
-    A_Clipboard:=ClipboardOld
-    return
+getSelText_testVersion() {
+    text := captureSelectedText("+{Left}^{c}+{Right}", 0.1)
+    return StrLen(text) > 1 && SubStr(text, 1, 1) != "`r" ? SubStr(text, 2) : ""
 }
 
+getSelText() {
+    text := captureSelectedText("^{insert}", 0.1)
+    return SubStr(text, -1) = "`n" ? "" : text
+}
 
-getSelText()
-{
-    ClipboardOld:=ClipboardAll()
-    A_Clipboard:=""
-    SendInput("^{insert}")
-    clipReady := ClipWait(0.1)
-    if(clipReady)
-    {
-        selText:=A_Clipboard
-        A_Clipboard:=ClipboardOld
-        lastChar := SubStr(selText, -1)
-        if(Ord(lastChar)!=10) ;如果最后一个字符是换行符，就认为是在IDE那复制了整行，不要这个结果
-        {
-            return selText
-        }
-    }
-    A_Clipboard:=ClipboardOld
-    return
+captureSelectedText(keys, timeout) {
+    saved := beginClipboardEdit()
+    try {
+        A_Clipboard := ""
+        SendInput(keys)
+        return ClipWait(timeout) ? A_Clipboard : ""
+    } finally restoreClipboardEdit(saved)
 }
 
 UTF8encode(str)
@@ -229,29 +202,111 @@ foolGui(show := true) {
 }
 
 
-clipSaver(clipX)
-{
-    global
-    if(WinActive("ahk_exe EXCEL.EXE"))
-    {
-        foolgui()
-        if(clipX="s")
-            sClipboardAll:=ClipboardAll()
-        else if(clipX="c")
-            cClipboardAll:=ClipboardAll()
-        else ; if(clipX="ca")
-            caClipboardAll:=ClipboardAll()
-        foolgui(0)
+beginClipboardEdit() {
+    oldCritical := A_IsCritical
+    Critical(true)
+    try {
+        observeClipboard()
+        return {contents: (clipboardIO.read)(), critical: oldCritical}
+    } catch Error {
+        Critical(oldCritical)
+        throw
     }
-    else
-    {
-        if(clipX="s")
-            sClipboardAll:=ClipboardAll()
-        else if(clipX="c")
-            cClipboardAll:=ClipboardAll()
-        else ; if(clipX="ca")
-            caClipboardAll:=ClipboardAll()
+}
+
+restoreClipboardEdit(saved) {
+    global clipboardSequence
+    try {
+        (clipboardIO.write)(saved.contents)
+        clipboardSequence := (clipboardIO.sequence)()
+    } finally Critical(saved.critical)
+}
+
+clipboardSnapshot() {
+    if !WinActive("ahk_exe EXCEL.EXE")
+        return ClipboardAll()
+    foolGui()
+    try return ClipboardAll()
+    finally foolGui(false)
+}
+
+clipboardSequenceNumber() {
+    return DllCall("GetClipboardSequenceNumber", "UInt")
+}
+
+writeClipboard(contents) {
+    A_Clipboard := contents
+}
+
+observeClipboard() {
+    global clipboardSequence, whichClipboardNow
+    sequence := (clipboardIO.sequence)()
+    if sequence = clipboardSequence
+        return
+    clipboardSlots[0] := (clipboardIO.read)()
+    whichClipboardNow := 0
+    clipboardSequence := sequence
+}
+
+activateClipboardSlot(slot) {
+    global whichClipboardNow, clipboardSequence
+    oldCritical := A_IsCritical
+    Critical(true)
+    try {
+        observeClipboard()
+        if slot = whichClipboardNow
+            return
+        (clipboardIO.write)(clipboardSlots[slot])
+        whichClipboardNow := slot
+        clipboardSequence := (clipboardIO.sequence)()
+    } finally Critical(oldCritical)
+}
+
+captureClipboardSlot(slot, cut := false) {
+    global whichClipboardNow, clipboardSequence, CapsLock2
+    if !CLSets["Global"]["allowClipboard"] {
+        CapsLock2 := ""
+        return
     }
+
+    oldCritical := A_IsCritical
+    Critical(true)
+    try {
+        observeClipboard()
+        oldContents := (clipboardIO.read)()
+        captured := false
+        try {
+            (clipboardIO.write)("")
+            (clipboardIO.send)(cut ? "^{x}" : "^{insert}")
+            if !(clipboardIO.wait)(0.1, true) {
+                (clipboardIO.send)(cut ? "{Home}+{End}^{x}" : "{Home}+{End}^{insert}{End}")
+                if !(clipboardIO.wait)(0.1, true)
+                    return
+            }
+            clipboardSlots[slot] := (clipboardIO.read)()
+            whichClipboardNow := slot
+            captured := true
+        } finally {
+            if !captured
+                (clipboardIO.write)(oldContents)
+            clipboardSequence := (clipboardIO.sequence)()
+        }
+    } finally Critical(oldCritical)
+}
+
+pasteClipboardSlot(slot) {
+    global CapsLock2
+    if !CLSets["Global"]["allowClipboard"] {
+        CapsLock2 := ""
+        return
+    }
+    activateClipboardSlot(slot)
+    (clipboardIO.send)("^{v}")
+}
+
+restoreSystemClipboard(*) {
+    if whichClipboardNow
+        try activateClipboardSlot(0)
 }
 
 ;字符串中的特殊字符转义

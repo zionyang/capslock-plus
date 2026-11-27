@@ -72,42 +72,43 @@ clCalculate(inputStr,&result,autoMatch:=0,isScratch:=0) ;46494*234-(123+234/3)+1
 
 tabAction()
 {
-    ClipboardOld:=ClipboardAll()
-    calResult := ""
-    selText:=getSelText()
+    saved := beginClipboardEdit()
+    try {
+        calResult := ""
+        selText:=getSelText()
 
-    if(selText)
-    {
-        ; 让caps+tab支持这样：
-        ;  o.type = obj.type||'';
-        ;  ->sort()
-        ; 选中以上两行再caps+tab，等价于:
-        ;sort("o.type = obj.type||'';")
-        selText:=strSelected2Script(selText)
-
-        A_Clipboard := clCalculate(selText, &calResult)
-    }
-    else
-    {
-        A_Clipboard:=""
-        SendInput("+{Home}")
-        sleep(10) ;make sure text is selecting
-        SendInput("^{c}")
-        clipReady := ClipWait(0.1)
-        if(clipReady)
+        if(selText)
         {
-            if(!CLhotString())
+            ; 让caps+tab支持这样：
+            ;  o.type = obj.type||'';
+            ;  ->sort()
+            ; 选中以上两行再caps+tab，等价于:
+            ;sort("o.type = obj.type||'';")
+            selText:=strSelected2Script(selText)
+
+            A_Clipboard := clCalculate(selText, &calResult)
+        }
+        else
+        {
+            A_Clipboard:=""
+            SendInput("+{Home}")
+            sleep(10) ;make sure text is selecting
+            SendInput("^{c}")
+            clipReady := ClipWait(0.1)
+            if(clipReady)
             {
-                ;  text2Script:=strSelected2Script(Clipboard)
-                ;  if(text2Script != Clipboard)
-                ;      Clipboard := clCalculate(text2Script,calResult)
-                ;  else
-                    A_Clipboard := clCalculate(A_Clipboard, &calResult,1)
+                if(!CLhotString())
+                {
+                    ;  text2Script:=strSelected2Script(Clipboard)
+                    ;  if(text2Script != Clipboard)
+                    ;      Clipboard := clCalculate(text2Script,calResult)
+                    ;  else
+                        A_Clipboard := clCalculate(A_Clipboard, &calResult,1)
+                }
             }
         }
-    }
-    SendInput("^{v}")
-    Sleep(200)
-    A_Clipboard:=ClipboardOld
+        SendInput("^{v}")
+        Sleep(200)
+    } finally restoreClipboardEdit(saved)
     return calResult
 }

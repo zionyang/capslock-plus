@@ -93,6 +93,8 @@ monitorSettingsFile() {
         changed[section] := settingsSectionInit(section)
     }
     globalChanges := setsChanges["Global"]
+    if globalChanges.modified.Has("allowClipboard") && !CLSets["Global"]["allowClipboard"]
+        activateClipboardSlot(0)
     if changed["Keys"] || globalChanges.modified.Has("default_hotkey_scheme")
         keysInit()
     for changes in [globalChanges.deleted, globalChanges.modified, globalChanges.appended] {

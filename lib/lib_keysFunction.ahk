@@ -145,13 +145,7 @@ keyFunc_translate(){
     }
     else
     {
-        ClipboardOld:=ClipboardAll()
-        A_Clipboard:=""
-        SendInput("^{Left}^+{Right}^{insert}")
-        clipReady := ClipWait(0.05)
-        selText:=A_Clipboard
-        ydTranslate(selText)
-        A_Clipboard:=ClipboardOld
+        ydTranslate(captureSelectedText("^{Left}^+{Right}^{insert}", 0.05))
     }
     SetTimer(setTransGuiActive, -400)
     Return
@@ -229,32 +223,34 @@ keyFunc_doubleChar(char1,char2:=""){
     }
     charLen:=StrLen(char2)
     selText:=getSelText()
-    ClipboardOld:=ClipboardAll()
-    if(selText)
-    {
-        A_Clipboard:=char1 . selText . char2
-        SendInput("+{insert}")
-    }
-    else
-    {
-        A_Clipboard:=char1 . char2
-        SendInput("+{insert}")
-        ; prevent the left input from interrupting the paste (may occur in vscode)
-        ; fact: tests show that 50ms is not enough
-        Sleep(75)
-        SendInput("{left " . charLen . "}")
-    }
-    Sleep(100)
-    A_Clipboard:=ClipboardOld
+    saved := beginClipboardEdit()
+    try {
+        if(selText)
+        {
+            A_Clipboard:=char1 . selText . char2
+            SendInput("+{insert}")
+        }
+        else
+        {
+            A_Clipboard:=char1 . char2
+            SendInput("+{insert}")
+            ; prevent the left input from interrupting the paste (may occur in vscode)
+            ; fact: tests show that 50ms is not enough
+            Sleep(75)
+            SendInput("{left " . charLen . "}")
+        }
+        Sleep(100)
+    } finally restoreClipboardEdit(saved)
     Return
 }
 
 keyFunc_sendChar(char){
-    ClipboardOld:=ClipboardAll()
-    A_Clipboard:=char
-    SendInput("+{insert}")
-    Sleep(50)
-    A_Clipboard:=ClipboardOld
+    saved := beginClipboardEdit()
+    try {
+        A_Clipboard:=char
+        SendInput("+{insert}")
+        Sleep(50)
+    } finally restoreClipboardEdit(saved)
     return
 }
 
@@ -307,120 +303,36 @@ keyFunc_switchClipboard(){
     global
     if(CLsets["global"]["allowClipboard"])
     {
+        activateClipboardSlot(0)
         CLsets["global"]["allowClipboard"]:="0"
         setSettings("Global","allowClipboard","0")
-        showMsg("A_Clipboard OFF",1500)
+        showMsg("Clipboard OFF",1500)
     }
     else
     {
         CLsets["global"]["allowClipboard"]:="1"
         setSettings("Global","allowClipboard","1")
-        showMsg("A_Clipboard ON",1500)
+        showMsg("Clipboard ON",1500)
     }
     return
 }
 
 
-keyFunc_pasteSystem(){
-    global
-
-    ; ;
-    ; 禁止 OnClipboardChange 运行，防止 Clipboard:=sClipboardAll 重复执行，导致偶尔会粘贴出空白
-    ;  if(!CLsets.global.allowClipboard)  ;禁用剪贴板功能
-    ;  {
-    ;      CapsLock2:=""
-    ;      return
-    ;  }
-    if (whichClipboardNow!=0)
-    {
-        allowRunOnClipboardChange:=false
-        A_Clipboard:=sClipboardAll
-        whichClipboardNow:=0
-    }
-    SendInput("^{v}")
-    return
+keyFunc_pasteSystem() {
+    pasteClipboardSlot(0)
 }
 
-
-keyFunc_cut_1(){
-    global
-    if(CLsets["global"]["allowClipboard"]="0") ;禁用剪贴板功能
-    {
-        CapsLock2:=""
-        return
-    }
-
-    ClipboardOld:=ClipboardAll()
-    A_Clipboard:=""
-    SendInput("^{x}")
-    clipReady := ClipWait(0.1)
-    if (!clipReady)
-    {
-        SendInput("{home}+{End}^{x}")
-        clipReady := ClipWait(0.1)
-    }
-    if (clipReady)
-    {
-        ;cClipboardAll:=ClipboardAll
-        clipSaver("c")
-        whichClipboardNow:=1
-    }
-    else
-    {
-        A_Clipboard:=ClipboardOld
-    }
-    Return
+keyFunc_cut_1() {
+    captureClipboardSlot(1, true)
 }
 
-
-keyFunc_copy_1(){
-    global
-    if(CLsets["global"]["allowClipboard"]="0") ;禁用剪贴板功能
-    {
-        CapsLock2:=""
-        return
-    }
-
-    ClipboardOld:=ClipboardAll()
-    A_Clipboard:=""
-    SendInput("^{insert}")
-    clipReady := ClipWait(0.1)
-    if (!clipReady)
-    {
-        SendInput("{home}+{End}^{insert}{End}")
-        clipReady := ClipWait(0.1)
-    }
-    if (clipReady)
-    {
-        ;  cClipboardAll:=ClipboardAll
-        clipSaver("c")
-        whichClipboardNow:=1
-    }
-    else
-    {
-        A_Clipboard:=ClipboardOld
-    }
-    return
+keyFunc_copy_1() {
+    captureClipboardSlot(1)
 }
 
-
-keyFunc_paste_1(){
-    global
-    if(CLsets["global"]["allowClipboard"]="0") ;禁用剪贴板功能
-    {
-        CapsLock2:=""
-        return
-    }
-
-    if (whichClipboardNow!=1)
-    {
-        A_Clipboard:=cClipboardAll
-        whichClipboardNow:=1
-    }
-    SendInput("^{v}")
-    Return
+keyFunc_paste_1() {
+    pasteClipboardSlot(1)
 }
-
 
 keyFunc_undoRedo(){
     global
@@ -438,85 +350,17 @@ keyFunc_undoRedo(){
 }
 
 
-keyFunc_cut_2(){
-    global
-    if(CLsets["global"]["allowClipboard"]="0") ;禁用剪贴板功能
-    {
-        CapsLock2:=""
-        return
-    }
-
-    ClipboardOld:=ClipboardAll()
-    A_Clipboard:=""
-    SendInput("^{x}")
-    clipReady := ClipWait(0.1)
-    if (!clipReady)
-    {
-        SendInput("{home}+{End}^{x}")
-        clipReady := ClipWait(0.1)
-    }
-    if (clipReady)
-    {
-        ;  caClipboardAll:=ClipboardAll
-        clipSaver("ca")
-        whichClipboardNow:=2
-    }
-    else
-    {
-        A_Clipboard:=ClipboardOld
-    }
-    Return
+keyFunc_cut_2() {
+    captureClipboardSlot(2, true)
 }
 
-
-keyFunc_copy_2(){
-    global
-    if(CLsets["global"]["allowClipboard"]="0") ;禁用剪贴板功能
-    {
-        CapsLock2:=""
-        return
-    }
-
-    ClipboardOld:=ClipboardAll()
-    A_Clipboard:=""
-    SendInput("^{insert}")
-    clipReady := ClipWait(0.1)
-    if (!clipReady)
-    {
-        SendInput("{home}+{End}^{insert}{End}")
-        clipReady := ClipWait(0.1)
-    }
-    if (clipReady)
-    {
-        ;  caClipboardAll:=ClipboardAll
-        clipSaver("ca")
-        whichClipboardNow:=2
-    }
-    else
-    {
-        A_Clipboard:=ClipboardOld
-    }
-    return
+keyFunc_copy_2() {
+    captureClipboardSlot(2)
 }
 
-
-keyFunc_paste_2(){
-    global
-    if(CLsets["global"]["allowClipboard"]="0") ;禁用剪贴板功能
-    {
-        CapsLock2:=""
-        return
-    }
-
-    if (whichClipboardNow!=2)
-    {
-        A_Clipboard:=caClipboardAll
-        whichClipboardNow:=2
-    }
-    SendInput("^{v}")
-    Return
+keyFunc_paste_2() {
+    pasteClipboardSlot(2)
 }
-
 
 keyFunc_qbar(){
     global
@@ -650,28 +494,16 @@ keyFunc_pageMoveLineDown(i:=1){
 }
 
 
-keyFunc_getJSEvalString(){
-    global
-    ClipboardOld:=ClipboardAll()
-    A_Clipboard:=""
-    SendInput("^{insert}") ;
-    clipReady := ClipWait(0.1)
-    if(clipReady)
-    {
-        result:=escapeString(A_Clipboard)
-        result := InputBox(lang_kf_getDebugText, , , result).Value
-        if(clipReady)
-        {
-            A_Clipboard:=result
-
-            return
-        }
+keyFunc_getJSEvalString() {
+    selected := captureSelectedText("^{insert}", 0.1)
+    if selected = ""
+        return
+    answer := InputBox(lang_kf_getDebugText, , , escapeString(selected))
+    if answer.Result = "OK" {
+        A_Clipboard := answer.Value
+        observeClipboard()
     }
-    Sleep(200)
-    A_Clipboard:=ClipboardOld
-    return
 }
-
 
 keyFunc_tabScript(){
     tabAction()

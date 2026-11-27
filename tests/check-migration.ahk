@@ -1,5 +1,8 @@
+#Include %A_ScriptDir%\tests\check-clipboard.ahk
+
 runMigrationChecks() {
     checkKeySettings()
+    checkClipboardMigration()
 }
 
 check(condition, message) {

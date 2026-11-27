@@ -42,13 +42,7 @@ keyFunc_translate_cus(){
     }
     else
     {
-        ClipboardOld:=ClipboardAll()
-        A_Clipboard:=""
-        SendInput("^{Left}^+{Right}^{insert}")
-        clipReady := ClipWait(0.05)
-        selText:=A_Clipboard
-        ydTranslate_cus(selText)
-        A_Clipboard:=ClipboardOld
+        ydTranslate_cus(captureSelectedText("^{Left}^+{Right}^{insert}", 0.05))
     }
     SetTimer(setTransGuiActive, -400)
     Return

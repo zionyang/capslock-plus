@@ -13,6 +13,11 @@ qbar := 0
 transGuiHwnd := 0
 translationGui := 0
 CalcGui := 0
+clipboardSlots := Map(0, "", 1, "", 2, "")
+whichClipboardNow := 0
+clipboardSequence := -1
+clipboardIO := {read: clipboardSnapshot, write: writeClipboard, sequence: clipboardSequenceNumber,
+    send: SendInput, wait: ClipWait}
 if A_Args.Length && A_Args[1] = "--check-startup" {
     ; This mode is used by the private-desktop startup check.
     name := Buffer(512)
@@ -58,17 +63,13 @@ ProcessSetPriority("High")
 A_IconHidden := false
 
 CLversion := "Version: 3.3.0.0 | 2023-10-22`n`nCopyright Junkai Chen"
-cClipboardAll := ""
-caClipboardAll := ""
-sClipboardAll := ""
-whichClipboardNow := 0
-allowRunOnClipboardChange := true
 CapsLock := CapsLock2 := ctrlZ := 0
 winTapedX := -1
 GuiHwnd := 0
 winTranSetting := false
 initAll()
 OnClipboardChange(clipboardChanged)
+OnExit(restoreSystemClipboard)
 Suspend(false)
 
 
@@ -155,22 +156,10 @@ setCapsLock2() {
 }
 
 clipboardChanged(dataType) {
-    global
-
-    ; 如果有复制操作时，capslock键没有按下，那就是系统原生复制
-    if (allowRunOnClipboardChange && !CapsLock && CLsets["global"]["allowClipboard"] != "0")
-    {
-        try {
-            clipSaver("s")
-        } catch {
-            sleep 100
-            clipSaver("s")
-        }
-        whichClipboardNow:=0
-    }
-    allowRunOnClipboardChange:=true
+    Critical(true)
+    if !CapsLock && CLSets["Global"]["allowClipboard"]
+        observeClipboard()
 }
-
 
 ;----------------------------keys-set-start-----------------------------
 #HotIf IsSet(CLSets) && CLSets["Global"]["allowClipboard"] != "0"

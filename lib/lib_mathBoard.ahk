@@ -4,40 +4,41 @@
 keyFunc_mathBoard(){
     global CalcGui, CalcEditHwnd, CapsLock2
     result := ""
-ClipboardOld:=ClipboardAll()
-A_Clipboard:=""
-SendInput("^{c}") ;
-clipReady := ClipWait(0.1)
-if(clipReady)
-{
-    result:=clCalculate(A_Clipboard, &res, , 1)
-    if(res="?")
-        result:=""
-}
-if CalcGui && WinExist(CalcGui.Hwnd) {
-	ControlSetText(result, CalcEditHwnd)
-    WinActivate(CalcGui.Hwnd)
+saved := beginClipboardEdit()
+try {
+    A_Clipboard:=""
+    SendInput("^{c}") ;
+    clipReady := ClipWait(0.1)
+    if(clipReady)
+    {
+        result:=clCalculate(A_Clipboard, &res, , 1)
+        if(res="?")
+            result:=""
+    }
+    if CalcGui && WinExist(CalcGui.Hwnd) {
+        ControlSetText(result, CalcEditHwnd)
+        WinActivate(CalcGui.Hwnd)
 
-    sendinput("{end}")
-}
-else
-{
-    CalcGui := Gui("+AlwaysOnTop +Caption +Resize +SysMenu -MaximizeBox -Theme", "Math Board")
-    CalcGui.SetFont("s12 w400", "consolas")
-    calcEdit := CalcGui.AddEdit("x-2 y0 h403 w604 -Wrap", result)
-    CalcEditHwnd := calcEdit.Hwnd
-    CalcGui.OnEvent("Size", mathBoard_Size)
-    CalcGui.OnEvent("Close", mathBoard_Close)
-    CalcGui.OnEvent("Escape", mathBoard_Close)
-    CalcGui.Show("h400 w600")
+        sendinput("{end}")
+    }
+    else
+    {
+        CalcGui := Gui("+AlwaysOnTop +Caption +Resize +SysMenu -MaximizeBox -Theme", "Math Board")
+        CalcGui.SetFont("s12 w400", "consolas")
+        calcEdit := CalcGui.AddEdit("x-2 y0 h403 w604 -Wrap", result)
+        CalcEditHwnd := calcEdit.Hwnd
+        CalcGui.OnEvent("Size", mathBoard_Size)
+        CalcGui.OnEvent("Close", mathBoard_Close)
+        CalcGui.OnEvent("Escape", mathBoard_Close)
+        CalcGui.Show("h400 w600")
 
 
-    sendinput("{end}")
-}
+        sendinput("{end}")
+    }
 
-Sleep(200)
+    Sleep(200)
 
-A_Clipboard:=ClipboardOld
+} finally restoreClipboardEdit(saved)
 CapsLock2:=""
 return
 }
@@ -97,35 +98,36 @@ p:: sendinput("{U+002a}")
 NumpadEnter::
 enter:: {
     global
-    ClipboardOld:=ClipboardAll()
-    A_Clipboard:=""
+    saved := beginClipboardEdit()
+    try {
+        A_Clipboard:=""
 
-    SendInput("+{Home}")
-    Sleep(10)
-    SendInput("^{c}")
-    clipReady := ClipWait(0.1)
-    if(clipReady)
-    {
-        if(RegExMatch(A_Clipboard,"(?<=:\=).*;$", &calcMatch))
+        SendInput("+{Home}")
+        Sleep(10)
+        SendInput("^{c}")
+        clipReady := ClipWait(0.1)
+        if(clipReady)
         {
-            clCalculate(A_Clipboard, &calResult,0,1)
-            SendInput("{End}{Enter}")
+            if(RegExMatch(A_Clipboard,"(?<=:\=).*;$", &calcMatch))
+            {
+                clCalculate(A_Clipboard, &calResult,0,1)
+                SendInput("{End}{Enter}")
+            }
+            else if(RegExMatch(A_Clipboard,"(?<=\=)[\deE\+\-\.a-fA-f]+$", &calcMatch))
+            {
+                sendinput("{End}{Enter}")
+            }
+            else
+            {
+                A_Clipboard := clCalculate(A_Clipboard, &calResult,0,1)
+                SendInput("^{v}")
+                Sleep(200)
+            }
         }
-        else if(RegExMatch(A_Clipboard,"(?<=\=)[\deE\+\-\.a-fA-f]+$", &calcMatch))
-        {
-            sendinput("{End}{Enter}")
-        }
-        else
-        {
-            A_Clipboard := clCalculate(A_Clipboard, &calResult,0,1)
-            SendInput("^{v}")
-            Sleep(200)
-        }
-    }
-    ;  }
+        ;  }
 
 
-    A_Clipboard:=ClipboardOld
+    } finally restoreClipboardEdit(saved)
 }
 
 ^NumpadEnter::
@@ -137,28 +139,29 @@ enter:: {
 +NumpadEnter::
 +enter:: {
     global
-    ClipboardOld:=ClipboardAll()
-    calResult := ""
-    A_Clipboard:=""
-    SendInput("+{Home}")
-    Sleep(10)
-    SendInput("^{c}")
-    clipReady := ClipWait(0.1)
-    if(clipReady)
-    {
-        if(RegExMatch(A_Clipboard,"(?<=\=)(?<!:\=)[\deE\+\-\.a-fA-f]+$", &calcMatch))
+    saved := beginClipboardEdit()
+    try {
+        calResult := ""
+        A_Clipboard:=""
+        SendInput("+{Home}")
+        Sleep(10)
+        SendInput("^{c}")
+        clipReady := ClipWait(0.1)
+        if(clipReady)
         {
-            calResult := calcMatch[0]
-            sendinput("{End}")
+            if(RegExMatch(A_Clipboard,"(?<=\=)(?<!:\=)[\deE\+\-\.a-fA-f]+$", &calcMatch))
+            {
+                calResult := calcMatch[0]
+                sendinput("{End}")
+            }
+            else
+            {
+                A_Clipboard := clCalculate(A_Clipboard, &calResult,0,1)
+                SendInput("^{v}")
+                Sleep(200)
+            }
         }
-        else
-        {
-            A_Clipboard := clCalculate(A_Clipboard, &calResult,0,1)
-            SendInput("^{v}")
-            Sleep(200)
-        }
-    }
-    A_Clipboard:=ClipboardOld
+    } finally restoreClipboardEdit(saved)
     sendinput("{enter}")
     SendText(calResult)
 
