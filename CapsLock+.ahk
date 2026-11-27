@@ -22,14 +22,20 @@ whichClipboardNow := 0
 clipboardSequence := -1
 clipboardIO := {read: clipboardSnapshot, write: writeClipboard, sequence: clipboardSequenceNumber,
     send: SendInput, wait: ClipWait}
-if A_Args.Length && A_Args[1] = "--check-startup" {
+if A_Args.Length && A_Args[1] = "--check-startup"
+    runStartupCheck()
+
+runStartupCheck() {
+    global
+    local desktopBuffer, desktop, desktopName, nameLength, callbackName, err
     ; This mode is used by the private-desktop startup check.
-    name := Buffer(512)
+    desktopBuffer := Buffer(512)
     desktop := DllCall("GetThreadDesktop", "UInt", DllCall("GetCurrentThreadId", "UInt"), "Ptr")
     if !DllCall("GetUserObjectInformationW", "Ptr", desktop, "Int", 2,
-        "Ptr", name, "UInt", name.Size, "UInt*", &nameLength := 0)
+        "Ptr", desktopBuffer, "UInt", desktopBuffer.Size, "UInt*", &nameLength := 0)
         ExitApp(2)
-    if InStr(StrGet(name, "UTF-16"), "CapsLockPlusCheck-") != 1
+    desktopName := StrGet(desktopBuffer, "UTF-16")
+    if InStr(desktopName, "CapsLockPlusCheck-") != 1
         ExitApp(2)
     if A_Args.Length < 2 || !DirExist(A_Args[2])
         ExitApp(2)
@@ -39,10 +45,10 @@ if A_Args.Length && A_Args[1] = "--check-startup" {
         if !qbarIconsReady || !GuiHwnd || !IsObject(obj) || !IsObject(keyset)
             throw Error("Initialization did not create the expected runtime state")
         if A_Args.Length = 3 && A_Args[3] = "--run-checks" {
-            checkFunction := "runMigrationChecks"
-            %checkFunction%()
+            callbackName := "runMigrationChecks"
+            %callbackName%()
         }
-        FileAppend("CAPSLOCK_PLUS_STARTUP_OK " A_AhkVersion " " StrGet(name, "UTF-16") "`n", "startup-check.log", "UTF-8")
+        FileAppend("CAPSLOCK_PLUS_STARTUP_OK " A_AhkVersion " " desktopName "`n", "startup-check.log", "UTF-8")
         ExitApp(0)
     } catch Error as err {
         FileAppend(err.Message "`n" err.Stack "`n", "startup-check.log", "UTF-8")

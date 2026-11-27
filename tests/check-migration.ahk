@@ -1,10 +1,14 @@
 #Include %A_ScriptDir%\tests\check-clipboard.ahk
 #Include %A_ScriptDir%\tests\check-windows.ahk
+#Include %A_ScriptDir%\tests\check-qbar.ahk
+#Include %A_ScriptDir%\tests\check-math-board.ahk
 
 runMigrationChecks() {
     checkKeySettings()
     checkClipboardMigration()
     checkWindowMigration()
+    checkQbarMigration()
+    checkMathBoardMigration()
 }
 
 check(condition, message) {

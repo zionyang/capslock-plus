@@ -66,7 +66,7 @@ keyFunc_moveRight(i:=1){
 
 keyFunc_moveUp(i:=1){
     global
-    if(WinActive("ahk_id" . GuiHwnd))
+    if GuiHwnd && WinActive(GuiHwnd)
     {
         ControlFocus(LV_show_Hwnd)
         SendInput("{Up " . i . "}")
@@ -81,7 +81,7 @@ keyFunc_moveUp(i:=1){
 
 keyFunc_moveDown(i:=1){
     global
-    if(WinActive("ahk_id" . GuiHwnd))
+    if GuiHwnd && WinActive(GuiHwnd)
     {
         ControlFocus(LV_show_Hwnd)
         SendInput("{Down " . i . "}")
@@ -262,7 +262,7 @@ keyFunc_doubleAngle(){
 
 keyFunc_pageUp(){
     global
-    if(WinActive("ahk_id" . GuiHwnd))
+    if GuiHwnd && WinActive(GuiHwnd)
     {
         ControlFocus(LV_show_Hwnd)
         SendInput("{PgUp}")
@@ -276,7 +276,7 @@ keyFunc_pageUp(){
 
 keyFunc_pageDown(){
     global
-    if(WinActive("ahk_id" . GuiHwnd))
+    if GuiHwnd && WinActive(GuiHwnd)
     {
         ControlFocus(LV_show_Hwnd)
         SendInput("{PgDn}")
@@ -362,26 +362,12 @@ keyFunc_paste_2() {
     pasteClipboardSlot(2)
 }
 
-keyFunc_qbar(){
-    global
-    SetTimer(setCLqActive, 50)
-    ;先关闭所有Caps热键，然后再打开
-    ;防止其他功能在 qbar 出来这段时间因为输入文字而被触发
-    CapsLock:=CapsLock2:=""
-    CLq()
-    CapsLock:=1
-    return
-
-}
-
-setCLqActive() {
-    global
-    if WinExist(GuiHwnd)
-    {
-        SetTimer(setCLqActive, 0)
-        WinActivate(GuiHwnd)
-    }
-    return
+keyFunc_qbar() {
+    global CapsLock, CapsLock2
+    ; Temporarily release the CapsLock layer while Qbar opens.
+    CapsLock := CapsLock2 := false
+    try CLq()
+    finally CapsLock := GetKeyState("CapsLock", "P")
 }
 
 
@@ -572,50 +558,26 @@ keyFunc_send_dot(){
 
 ;qbar中跳到上层文件路径
 keyFunc_qbar_upperFolderPath(){
-    global
-    if(!WinActive("ahk_id" . GuiHwnd))
-    {
+    global ifClearFuture
+    if !GuiHwnd || !WinActive(GuiHwnd)
         return
-    }
-    if(LVlistsType=0)
-    {
-
+    if LVlistsType = 0
         return true
-    }
-    editText := ControlGetText(editHwnd)
-    ;  if(historyIndex>1)
-    ;      historyIndex--
-
-    ;  _t:=qbarPathHistory[historyIndex+1]
-    ;  if(_t=editText)
-    ;  {
-    ;      editText:=qbarPathHistory[historyIndex]
-    ;  }
-    ;  else
-    ;      editText:=_t
-    qbarPathFuture.insert(editText) ;记录路径历史
-    editText := RegExReplace(editText,"i)([^\\]*\\|[^\\]*)$")
-    ;  ifInsertHistory:=0  ;禁止记录地址
-    ifClearFuture:=0
-    ControlSetText(editText, editHwnd)
-    sendinput("{end}")
+    editText := qbarEdit.Value
+    qbarPathFuture.Push(editText)
+    ifClearFuture := false
+    qbarSetInput(RegExReplace(editText, "i)([^\\]*\\|[^\\]*)$"))
     return true
 }
 
 ;qbar中跳到下层文件路径
 keyFunc_qbar_lowerFolderPath(){
-    global
-    if(!WinActive("ahk_id" . GuiHwnd))
-    {
+    global ifClearFuture
+    if !GuiHwnd || !WinActive(GuiHwnd)
         return
-    }
-    ;  ifInsertHistory:=0  ;禁止记录地址
-    editText:=qbarPathFuture.remove()
-    if(editText)
-    {
-        ifClearFuture:=0
-        ControlSetText(editText, editHwnd)
-        sendinput("{end}")
+    if qbarPathFuture.Length {
+        ifClearFuture := false
+        qbarSetInput(qbarPathFuture.Pop())
     }
     return true
 }

@@ -242,29 +242,26 @@ hotStringInit() {
     regexHotString.=")$"
 }
 
-CLhotString()
-{
-    matchKey:=""
-    if RegExMatch(A_Clipboard, regexHotString, &match)
-        matchKey := match[0]
-    if(matchKey)
-    {
-        if(CLSets["TabHotString"][matchKey])
-        {
-            temp:=RegExReplace(A_Clipboard, "\Q" . matchKey . "\E$", CLSets["TabHotString"][matchKey])
-            temp := StrReplace(temp, "\n", "`n", false) ;替换换行符
-            temp := StrReplace(temp, "\`n", "\n", false) ;有转义符的换回来
-            A_Clipboard:=temp
-        }
-        else if(IsObject(CLSets["QRun"][matchKey]))
-        {
-            A_Clipboard:=RegExReplace(A_Clipboard, "\Q" . matchKey . "\E$", CLSets["QRun"][matchKey].setValue)
-        }
-        else
-        {
-            A_Clipboard:=RegExReplace(A_Clipboard, "\Q" . matchKey . "\E$", CLSets["QWeb"][matchKey].setValue)
-        }
-    }
-
+CLhotString() {
+    expanded := expandHotstring(A_Clipboard, &matchKey)
+    if matchKey != ""
+        A_Clipboard := expanded
     return matchKey
+}
+
+expandHotstring(text, &matchKey) {
+    matchKey := ""
+    if !RegExMatch(text, regexHotString, &match) || match[0] = ""
+        return text
+    matchKey := match[0]
+    if CLSets["TabHotString"].Has(matchKey) {
+        replacement := StrReplace(CLSets["TabHotString"][matchKey], "\n", "`n")
+        replacement := StrReplace(replacement, "\`n", "\n")
+    } else {
+        entry := CLSets["QRun"][matchKey]
+        if !IsObject(entry)
+            entry := CLSets["QWeb"][matchKey]
+        replacement := entry.setValue
+    }
+    return SubStr(text, 1, match.Pos - 1) . replacement
 }

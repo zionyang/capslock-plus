@@ -1,57 +1,45 @@
 /*
 计算板
 */
-keyFunc_mathBoard(){
-    global CalcGui, CalcEditHwnd, CapsLock2
+keyFunc_mathBoard() {
+    global CapsLock2
     result := ""
-saved := beginClipboardEdit()
-try {
-    A_Clipboard:=""
-    SendInput("^{c}") ;
-    clipReady := ClipWait(0.1)
-    if(clipReady)
-    {
-        result:=clCalculate(A_Clipboard, &res, , 1)
-        if(res="?")
-            result:=""
+    selection := captureSelectedText("^{c}", 0.1)
+    if selection {
+        result := clCalculate(selection, &calculated, , 1)
+        if calculated = "?"
+            result := ""
     }
-    if CalcGui && WinExist(CalcGui.Hwnd) {
-        ControlSetText(result, CalcEditHwnd)
-        WinActivate(CalcGui.Hwnd)
+    edit := showMathBoard(result)
+    edit.Focus()
+    SendMessage(0xB1, StrLen(result), StrLen(result), edit.Hwnd) ; EM_SETSEL
+    CapsLock2 := ""
+}
 
-        sendinput("{end}")
-    }
-    else
-    {
+showMathBoard(text, options := "") {
+    global CalcGui
+    if !CalcGui {
         CalcGui := Gui("+AlwaysOnTop +Caption +Resize +SysMenu -MaximizeBox -Theme", "Math Board")
         CalcGui.SetFont("s12 w400", "consolas")
-        calcEdit := CalcGui.AddEdit("x-2 y0 h403 w604 -Wrap", result)
-        CalcEditHwnd := calcEdit.Hwnd
+        CalcGui.AddEdit("vExpression x-2 y0 h403 w604 -Wrap")
         CalcGui.OnEvent("Size", mathBoard_Size)
         CalcGui.OnEvent("Close", mathBoard_Close)
         CalcGui.OnEvent("Escape", mathBoard_Close)
-        CalcGui.Show("h400 w600")
-
-
-        sendinput("{end}")
+        options .= " h400 w600"
     }
-
-    Sleep(200)
-
-} finally restoreClipboardEdit(saved)
-CapsLock2:=""
-return
+    edit := CalcGui["Expression"]
+    edit.Value := text
+    CalcGui.Show(options)
+    return edit
 }
+
 mathBoard_Size(gui, minMax, width, height) {
     if minMax != -1
-        gui[1].Move(, , width, height)
-
-
+        gui["Expression"].Move(, , width, height)
 }
 
 
 mathBoard_Close(gui, *) {
-    global
     gui.Hide()
     return true
 }

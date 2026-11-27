@@ -139,7 +139,7 @@ qrunObjIconInit() {
 
 }
 
-#HotIf WinActive("ahk_id" . GuiHwnd)&&CapsLock
+#HotIf GuiHwnd && WinActive(GuiHwnd) && CapsLock
 ;  d::
 ;  ControlFocus, , ahk_id %LV_show_Hwnd%
 ;  SendInput, {Down}
@@ -192,70 +192,57 @@ qrunObjIconInit() {
 #HotIf
 
 
-#HotIf WinActive("ahk_id" . GuiHwnd)
+#HotIf GuiHwnd && WinActive(GuiHwnd)
 tab:: {
-    global
-
-    ifListVisible := ControlGetVisible(LV_show_Hwnd)
-    if(!ifListVisible) ;if List hidden
-    {
-        LV_Show_Count := qbarList.GetCount()
-        if(LV_Show_Count) ;如果LV_show里有东西，显示出listview，不然不操作
-        {
-            ;~ MsgBox, % LV_show_Hwnd
-            ;~ GuiControl, Show, %LV_show_Hwnd%
-            guiH:=editH+listH+listX*2
-
-            w:=fixDpi(guiW)
-            h:=fixDpi(guiH)
-            r:=fixDpi(guiRadius)
-
-            WinSetRegion("0-0 w" . w . " h" . h . " R" . r . "-" . r, GuiHwnd) ;--cjk1
-            WinMove(, , , h, GuiHwnd) ;--cjk1
-            WinShow(LV_show_Hwnd)
+    if !qbarList.Visible {
+        if qbarList.GetCount() {
             change_edit_width()
+            show_or_hide()
         }
-
         return
     }
     qbarTabAction()
 }
 
 qbarTabAction() {
-    global
-    listSelected:=""
-    listSelected := qbarSelected()
-    if (!listSelected) ;如果没有高亮list时tab一下，自动按一下down，再取
-    {
-        ControlFocus(LV_show_Hwnd)
-        SendInput("{Down}")
-        ControlFocus(editHwnd)
-        listSelected := qbarSelected()
+    selected := qbarSelected()
+    if !selected {
+        qbarNavigate(1)
+        selected := qbarSelected()
     }
-    listSelected:=getShortSetKey(listSelected)
-    if(LVlistsType == 1)
-    {
-        editText := ControlGetText(editHwnd)
-        listSelected := RegExReplace(editText, "i)(?<=\\)[^\\]*$", listSelected)
-    }
-    ControlSetText(listSelected, editHwnd)
-    SendInput("{End}")
-    ;  }
+    if selected
+        qbarSetInput(qbarCompletion(selected))
 }
 
-Down:: {
-    global
-    ControlFocus(LV_show_Hwnd)
-    SendInput("{Down}")
-    ControlFocus(editHwnd)
+qbarCompletion(selected) {
+    if LVlistsType = 1
+        return qbarMatch(qbarEdit.Value, "i)^[a-z]:\\(.*\\)?") . selected
+    return getShortSetKey(selected)
 }
 
-Up:: {
-    global
-    ControlFocus(LV_show_Hwnd)
-    SendInput("{Up}")
-    ControlFocus(editHwnd)
+qbarNavigate(step) {
+    count := qbarList.GetCount()
+    if !qbarList.Visible || !count
+        return
+    row := Min(count, Max(1, qbarList.GetNext() + step))
+    qbarList.Modify(0, "-Select")
+    qbarList.Modify(row, "Focus Select Vis")
+    qbarEdit.Focus()
 }
+
+qbarSetInput(text) {
+    qbarEdit.Value := text
+    doWhenChanged()
+    qbarSetCaret(StrLen(text))
+}
+
+qbarSetCaret(position) {
+    ; EM_SETSEL sets the caret without generating a key press.
+    SendMessage(0xB1, position, position, qbarEdit.Hwnd)
+}
+
+Down:: qbarNavigate(1)
+Up:: qbarNavigate(-1)
 
 ;unfinished
 listViewIndexSel(num)
@@ -375,93 +362,45 @@ CLq(checkStartup := false)
         Goto("guiStart")
     }
 
-    ;  qbarPathFuture:=[]
-    ;  qbarPathHistory:=[""] ;保存 qbar 文件夹浏览时的历史路径，默认就是"空"路径(并不是NULL)
-    ;  historyIndex:=1 ;历史指针
-    ;  ifInsertHistory:=1   ;是否记录历史的标记
-    ifClearFuture:=1
-    ;  historyNow:=0   ;对于当前历史指针指向的位置来说，现在是偏未来(1)还是偏过去(-1)还是刚好是当前(0)
-
-    selText:=getSelText() ;调用getSelText()复制文字
-    if(selText) ;如果有选中的文字
-    {
-        selText:=A_Space . selText ;在前面加个空格先
-        SetTimer(MoveCaret, 10) ;移动inputbox光标到开头
-    }
-
-    if WinExist(GuiHwnd)
-    {
-        ; ControlSetText, , %selText%, ahk_id %GuiHwnd%
-        ; WinActivate, ahk_id %GuiHwnd%
-        ; CapsLock2:=""
-
+    if DllCall("IsWindowVisible", "Ptr", GuiHwnd) {
         QGuiClose()
-
         return
     }
-
-
-    DetectHiddenWindows(true) ;可以检测到隐藏窗口
-    ifGuiExistButHide := WinGetCount(GuiHwnd)
-    ;~ MsgBox, % ifguiexistbuthide
-    if(ifGuiExistButHide) ;看看gui是不是已经有，只是隐藏了而已，如果只是隐藏就只要更改一下内容和显示出来
-    {
-
-        clearListTop() ;清除置顶项
-        change_edit_width() ;重排序
-
-        ControlSetText(selText, editHwnd)
-        qbarList.Visible := false
-        guiH:=editH+listX*2
-
-        w:=fixDpi(guiW)
-        h:=fixDpi(guiH)
-        r:=fixDpi(guiRadius)
-
-        WinSetRegion("0-0 w" . w . " h" . h . " R" . r . "-" . r, GuiHwnd) ;--cjk1
-        WinMove(, , , h, GuiHwnd) ;--cjk1
-        ;  WinMove, ahk_id %GuiHwnd%, , , , , %guiH%   ;--cjk1
-        qbar.Show()
-
-        WinSetTitle("Qbar", GuiHwnd) ;上面show出窗口后会把窗口标题改成ahk_id xxxx，改回来
-
-        CapsLock2:=""
-
-
-        SetTimer(closeWhenUnfocus, 50)
-
-        return
-
-
-    }
-
+    showQbar(getSelText())
+    return
 
     guiStart:
     ;guiStart---start
     ;0: lists in listView from settings.ini
     ;1: lists in listView from loop folder
     LVlistsType:=0
+    doNothingWhenChanged := false
+    listTopCount := 0
+    nowEditString := ""
+    _quickType := false
+    qbarPathFuture := []
+    ifClearFuture := true
     guiW:=380
     _t:=CLSets["QStyle"]["borderRadius"]
     guiRadius:=_t!=""?_t:2
     editW:=354
     listW:=editW-2 ;**改代码时注意**：因为edit为了去掉外框而隐藏掉了2px，所以list要和edit对齐就要-2px
     _t:=CLSets["QStyle"]["borderBackgroundColor"]
-    guiBGColor:=_t!=""?_t:0x555555 ;0x515151 ;0x006ab7 ; 0x002b36 ;窗口背景颜色
+    guiBGColor := _t != "" ? _t : "555555"
     _t:=CLSets["QStyle"]["textBackgroundColor"]
-    editBGColor:=_t!=""?_t:0xee2255 ;0xff3366 ; 0xd33682 ;edit插件背景颜色
+    editBGColor := _t != "" ? _t : "EE2255"
     _t:=CLSets["QStyle"]["textColor"]
-    editColor:=_t!=""?_t:0xffffff ;edit文字颜色
+    editColor := _t != "" ? _t : "FFFFFF"
     _t:=CLSets["QStyle"]["listColor"]
-    listColor:=_t!=""?_t:0xffffff ;list文字颜色
+    listColor := _t != "" ? _t : "FFFFFF"
     _t:=CLSets["QStyle"]["listBackgroundColor"]
-    listBGColor:=_t!=""?_t:0x333333 ;list背景颜色
+    listBGColor := _t != "" ? _t : "333333"
     _t:=CLSets["QStyle"]["progressColor"]
     editFontName:=CLSets["QStyle"]["textFontName"]
     _t:=CLSets["QStyle"]["textFontSize"]
     editFontSize:=_t!=""?_t:12
     listFontName:=CLSets["QStyle"]["listFontName"]
-    progressColor:=_t!=""?_t:0x11ddaa
+    progressColor := _t != "" ? _t : "11DDAA"
     editFontSizePx := editFontSize * 4 / 3
     editH := editFontSizePx + 15
     _t:=CLSets["QStyle"]["textHeight"]
@@ -536,6 +475,7 @@ CLq(checkStartup := false)
     guiH:=editH+listX*2 ;重置guiH,不然的话只有listview出现过一次，就会把guiH撑大
 
     if qbar {
+        SetTimer(closeWhenUnfocus, 0)
         qbar.Destroy()
         IL_Destroy(ImageList0)
         IL_Destroy(ImageList1)
@@ -546,17 +486,17 @@ CLq(checkStartup := false)
     qbar.OnEvent("Escape", QGuiClose)
 
 
-    qbar.BackColor := Format("{:06X}", Integer(guiBGColor))
-    qbar.SetFont(Format("c{:06X} s{}", Integer(editColor), 12), "微软雅黑 Bold")
-    qbar.SetFont(Format("c{:06X} s{}", Integer(editColor), 12), "Microsoft YaHei UI Bold")
-    qbar.SetFont(Format("c{:06X} s{}", Integer(editColor), 12), "Hiragino Sans GB W6")
+    qbar.BackColor := guiBGColor
+    qbar.SetFont("c" editColor " s12", "微软雅黑 Bold")
+    qbar.SetFont("c" editColor " s12", "Microsoft YaHei UI Bold")
+    qbar.SetFont("c" editColor " s12", "Hiragino Sans GB W6")
     ;~ fSize:=CLSets["QStyle"]["editFontSize"]
 
-    qbar.SetFont(Format("c{:06X} s{}", Integer(editColor), editFontSize), editFontName)
+    qbar.SetFont("c" editColor " s" editFontSize, editFontName)
     ;---edit---start
 
     qbarEdit := qbar.AddEdit(Format("x{} y{} w{} h{} -Multi -Border -WantReturn -WantTab", Round(editX), Round(editY), Round(editW), Round(editH)))
-    qbarEdit.Opt(Format("+Background{:06X}", Integer(editBGColor)))
+    qbarEdit.Opt("+Background" editBGColor)
     editHwnd := qbarEdit.Hwnd
     qbarEdit.OnEvent("Change", doWhenChanged)
     ;~ Clipboard:=ClipboardOld
@@ -575,13 +515,14 @@ CLq(checkStartup := false)
 
     ;  Gui, Font, c%listColor% s10, Microsoft YaHei UI ;设置字体
     ;  Gui, Font, c%listColor% s10, 微软雅黑 ;设置字体
-    qbar.SetFont(Format("c{:06X} s{}", Integer(listColor), 10), "consolas")
-    qbar.SetFont(Format("c{:06X} s{}", Integer(listColor), listFontSize), listFontName)
+    qbar.SetFont("c" listColor " s10", "consolas")
+    qbar.SetFont("c" listColor " s" listFontSize, listFontName)
 
     ;  Gui, Font, c%listColor% s10, Source Code Pro
 
     ;Count%runFileNum%
-    qbarList := qbar.AddListView(Format("Count1000 x{} y{} w{} r{} NoSortHdr -Hdr -Multi Background{:06X}", Round(listX), Round(listY), Round(listW), listCount, Integer(listBGColor)), ["Type", "FileName", "ForSort"])
+    ; The two image lists are swapped during folder browsing and freed together.
+    qbarList := qbar.AddListView(Format("+0x40 Count1000 x{} y{} w{} r{} NoSortHdr -Hdr -Multi Background{}", Round(listX), Round(listY), Round(listW), listCount, listBGColor), ["Type", "FileName", "ForSort"])
     LV_show_Hwnd := qbarList.Hwnd
     qbarList.Visible := false
 
@@ -606,7 +547,6 @@ CLq(checkStartup := false)
 
 
     qbar.AddButton("Default w0 h0", "Submit").OnEvent("Click", ButtonSubmit)
-    OnMessage(0x201, MoveWin, 0)
     OnMessage(0x201, MoveWin)
 
     ;原本gui在第一次打开要显示，但是现在在第一次运行不显示，并且运行程序自己先运行一遍，相当于开启即运行一遍，但是第一遍运行不显示，这样就可以做到提前缓存图标，提高用户第一次(其实实际是第二次了)打开的感受
@@ -619,7 +559,7 @@ CLq(checkStartup := false)
 
     WinSetRegion("0-0 w" . w . " h" . h . " R" . r . "-" . r, GuiHwnd) ;--cjk1
 
-    qbarProgress := qbar.AddProgress(Format("x{} y{} w{} h3 Background{:06X} c{:06X}", Round(prgrsX), Round(prgrsY), Round(prgrsW), Integer(guiBGColor), Integer(progressColor)))
+    qbarProgress := qbar.AddProgress(Format("x{} y{} w{} h3 Background{} c{}", Round(prgrsX), Round(prgrsY), Round(prgrsW), guiBGColor, progressColor))
     ;  msgbox, %QProgressHwnd%
     ;  GuiControl,, ahk_id %QProgressHwnd%, 50
     qbarIconsReady := false
@@ -634,13 +574,36 @@ CLq(checkStartup := false)
 }
 
 closeWhenUnfocus() {
-    global GuiHwnd
-    if !WinActive(GuiHwnd) {
-        SetTimer(closeWhenUnfocus, 0)
+    if !WinActive(GuiHwnd)
         QGuiClose()
-    }
 }
 
+showQbar(selectedText) {
+    global CapsLock2, doNothingWhenChanged, nowEditString, qbarPathFuture, ifClearFuture
+    clearListTop()
+    listType0Init()
+    qbarPathFuture := []
+    ifClearFuture := true
+    doNothingWhenChanged := true
+    try qbarEdit.Value := selectedText = "" ? "" : " " selectedText
+    finally doNothingWhenChanged := false
+    nowEditString := ""
+    qbarList.Visible := false
+    resizeQbar(editH + listX * 2)
+    qbar.Show()
+    qbarEdit.Focus()
+    qbarSetCaret(0)
+    CapsLock2 := ""
+    SetTimer(closeWhenUnfocus, 50)
+}
+
+resizeQbar(height) {
+    w := fixDpi(guiW)
+    h := fixDpi(height)
+    r := fixDpi(guiRadius)
+    WinSetRegion(Format("0-0 w{} h{} R{}-{}", w, h, r, r), GuiHwnd)
+    WinMove(, , , h, GuiHwnd)
+}
 
 ;--------------------------------------------------------------------------这里是样式区，改样子只动这里！----------------------------end
 
@@ -912,20 +875,14 @@ doWhenChanged(*) {
         clearListTop() ;清除置顶
 
         preEditString:=nowEditString ;保留上一次数据，和这次作对比
-        nowEditString := ControlGetText(editHwnd)
+        nowEditString := qbarEdit.Value
 
         if !(nowEditString) ;if edit is empty
         {
             ;--hide ListView
             qbarList.Visible := false
             guiH:=editH+listX*2
-            qbar.Show(Format("h{}", Round(guiH)))
-
-            w:=fixDpi(guiW)
-            h:=fixDpi(guiH)
-            r:=fixDpi(guiRadius)
-
-            WinSetRegion("0-0 w" . w . " h" . h . " R" . r . "-" . r, GuiHwnd) ;--cjk1
+            resizeQbar(guiH)
             ControlFocus(editHwnd)
 
             listType0Init()
@@ -940,9 +897,10 @@ doWhenChanged(*) {
 
 
         qbarList.Opt("-Redraw")
+        try {
 
         ;如果字符串在上一次的基础上增加了字符
-        if(InStr(nowEditString,preEditString)) ;if preEditString in nowEditString(chars increase)
+        if(preEditString = "" || InStr(nowEditString,preEditString)) ;if preEditString in nowEditString(chars increase)
             relation := 1
         else if(InStr(preEditString,nowEditString)) ;(chars reduce)字符串在上次的基础上减少
             relation := 2
@@ -952,7 +910,7 @@ doWhenChanged(*) {
         ;  msgbox, % "#" . nowEditString . "#"
         ;RegExMatch(nowEditString,"i)^[a-z]:\\([^.]*\\)?$") && (LVlistsType == 1 || (LVlistsType == 0 && CLSets.QRun[nowEditString] == "" && CLSets.QWeb[nowEditString] == ""))
         ;如果两种设置都不是，而且是文件夹路径，切换成 list1
-        if(CLSets["QRun"][nowEditString].setValue == "" && CLSets["QWeb"][nowEditString].setValue == "" && InStr(FileExist(nowEditString),"D"))
+        if !CLSets["QRun"].Has(nowEditString) && !CLSets["QWeb"].Has(nowEditString) && DirExist(nowEditString)
         {
             ; 以'\'结尾，而又不是因为字符减少而导致的
             if(RegExMatch(nowEditString,"\\$") && relation != 2)
@@ -981,7 +939,7 @@ doWhenChanged(*) {
                 }
             }
         }
-        else if(LVlistsType == 1 && checkStrType(nowEditString,1) != "fileOrFolder")
+        else if LVlistsType = 1 && !RegExMatch(nowEditString, "i)^[a-z]:\\")
         {
             listType0Init()
         }
@@ -1136,7 +1094,7 @@ doWhenChanged(*) {
         }
         change_edit_width()
 
-        qbarList.Opt("+Redraw")
+        } finally qbarList.Opt("+Redraw")
 
         show_or_hide()
 
@@ -1265,13 +1223,7 @@ listType1Init(folderPath)
     ;  Gui, ListView, LV_show ;目标切换到LV_show
 
 
-    if(_quickType)
-    {
-        ControlSetText(folderPath, editHwnd)
-        sendinput("{end}")
-    }
-
-
+    _quickType := false
     folderPath := qbarMatch(folderPath, "i)^[a-z]:\\(.*\\)?")
 
     folderObj := getFolderObj(folderPath, &loopFilesCount) ;
@@ -1355,8 +1307,8 @@ show_or_hide() {
         {
             qbarList.Visible := true
             guiH:=editH+listH+listX*2
-            qbarList.Modify(1, "Focus")
-            qbarList.Modify(1, "Select")
+            qbarList.Modify(0, "-Select")
+            qbarList.Modify(1, "Focus Select Vis")
         }
         else ;当LV_show里没有数据（也就是没有匹配的文件）
         {
@@ -1364,12 +1316,7 @@ show_or_hide() {
             guiH:=editH+listX*2
         }
 
-        w:=fixDpi(guiW)
-        h:=fixDpi(guiH)
-        r:=fixDpi(guiRadius)
-
-        WinSetRegion("0-0 w" . w . " h" . h . " R" . r . "-" . r, GuiHwnd) ;;--cjk1
-        WinMove(, , , h, GuiHwnd) ;--cjk1
+        resizeQbar(guiH)
 }
 }
 
@@ -1380,19 +1327,10 @@ MoveWin(wParam, lParam, msg, hwnd) ;拖动窗口
         PostMessage(0xA1, 2, , , GuiHwnd)
     return
 }
-MoveCaret() {
-    if !WinActive("Qbar")
-        return
-    SendInput("{Home}")
-    SetTimer(MoveCaret, 0)
-}
-
-
 QGuiClose(*) {
-    global
-        listHide1:=[]
-         qbar.Hide()
-         return true
+    SetTimer(closeWhenUnfocus, 0)
+    qbar.Hide()
+    return true
 }
 
 appendSet(sec,key,val)
@@ -1480,12 +1418,14 @@ qrunBy(_exe, _paramStr:="", ifAdmin:=false)
 }
 
 ButtonSubmit(*) {
+    submitQbar(GetKeyState("Ctrl", "P"))
+}
+
+submitQbar(ctrlDn := false) {
     global
     ;---ButtonSubmit---start
     {
-        ctrlDn:=GetKeyState("ctrl","P")
-
-        isLVShowIsVisibleWhenSubmit := ControlGetVisible(LV_show_Hwnd)
+        isLVShowIsVisibleWhenSubmit := qbarList.Visible
 
         inputStr := qbarEdit.Value
         QGuiClose()
@@ -1499,16 +1439,14 @@ ButtonSubmit(*) {
             return
         }
 
-        cmd := StrSplit(inputStr, A_Tab . A_Space)
+        cmd := StrSplit(RegExReplace(inputStr, "[ \t]+", " "), " ")
         cmd0 := cmd.Length
         cmd1 := cmd.Get(1, "")
         cmd2 := cmd.Get(2, "")
 
         if(cmd0>=3) ;command section >= 3
         {
-            strCmd1_2:=cmd1 . " " . cmd2 . " "
-
-            paramStr := StrReplace(inputStr, strCmd1_2, "", false, , 1)
+            paramStr := RegExReplace(inputStr, "^\S+\s+\S+\s+")
             paramStr:=trim(paramStr)
 
             if FileExist("CapsLock+settings.ini")
@@ -1563,7 +1501,7 @@ ButtonSubmit(*) {
         if(cmd0>=2) ;超过两截的文字
         {
             ; --LEVEL 1 START--cl command--
-            paramStr := StrReplace(inputStr, cmd1 . " ", "", false, , 1) ;从inputStr中删掉cmd1(后面还有个空格)
+            paramStr := RegExReplace(inputStr, "^\S+\s+")
             if(cmd1=">cdo")
             {
                 ; The developer command targets the same named v2 callbacks.
@@ -1578,8 +1516,7 @@ ButtonSubmit(*) {
                         return
                     }
                 }
-
-
+                return
             }
             if (cmd1="cl")
             {
@@ -1615,9 +1552,7 @@ ButtonSubmit(*) {
 
             if(cmd1="web")
             {
-                if(!RegExMatch(paramStr, "i)^http"))
-                    value:="http://" . paramStr
-                run(value)
+                Run(RegExMatch(paramStr, "i)^https?://") ? paramStr : "http://" paramStr)
                 return
             }
             ; --LEVEL 1 END--cl command--
@@ -1698,15 +1633,9 @@ ButtonSubmit(*) {
         {
             ; gosub, tabAction
             ; ControlGetText, editText, , ahk_id %editHwnd%
-            listSelected := qbarSelected()
-            listSelected:=getShortSetKey(listSelected)
-            ; 如果是文件路径，拼接上输入框的和选中的
-            if(LVlistsType == 1)
-            {
-                editText := ControlGetText(editHwnd)
-                listSelected := RegExReplace(editText, "i)(?<=\\)[^\\]*$", listSelected)
-            }
-            inputStr:=listSelected
+            selected := qbarSelected()
+            if selected
+                inputStr := qbarCompletion(selected)
         }
 
         if (inputStr) ;如果不是以上的结果，而又非空

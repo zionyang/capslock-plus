@@ -62,7 +62,7 @@
     WinSetTransparent(230, loadingGui.Hwnd)
 
 
-    loadingCharMaxIndex:=LoadingChar.Length
+    charIndex := 1
     SetTimer(changeLoadingChar, 250, 777) ;优先级777
 }
 
@@ -76,7 +76,7 @@ hideLoading() {
 
 changeLoadingChar() {
     global
-    charIndex:=Mod(charIndex, loadingCharMaxIndex)+1
+    charIndex := Mod(charIndex, LoadingChar.Length) + 1
     loadingText.Text := LoadingChar[charIndex]
     return
 
