@@ -1,7 +1,7 @@
 ﻿;如果没有在set.ini设置按键的话，就按这里的默认设置执行
 keysInit() {
     global
-    keyset := CLSets["Keys"]
+    keyset := CLSets["Keys"].Clone()
 
 
     if(!CLSets["global"]["default_hotkey_scheme"])

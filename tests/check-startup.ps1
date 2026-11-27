@@ -1,17 +1,23 @@
-param([Parameter(Mandatory)][string]$Interpreter)
+param([Parameter(Mandatory)][string]$Interpreter, [switch]$MigrationChecks)
 
 $ErrorActionPreference = 'Stop'
 $Interpreter = (Resolve-Path -LiteralPath $Interpreter).Path
 $entry = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../CapsLock+.ahk')).Path
+$checks = if ($MigrationChecks) { Join-Path $PSScriptRoot 'check-migration.ahk' } else { '' }
 
 $info = [Diagnostics.ProcessStartInfo]::new($Interpreter)
 $info.UseShellExecute = $false
 $info.CreateNoWindow = $true
 $info.RedirectStandardOutput = $true
 $info.RedirectStandardError = $true
-foreach ($argument in @('/ErrorStdOut=UTF-8', '/Validate', $entry)) {
+foreach ($argument in @('/ErrorStdOut=UTF-8', '/Validate')) {
     $info.ArgumentList.Add($argument)
 }
+if ($checks) {
+    $info.ArgumentList.Add('/include')
+    $info.ArgumentList.Add($checks)
+}
+$info.ArgumentList.Add($entry)
 $validator = [Diagnostics.Process]::Start($info)
 try {
     $output = $validator.StandardOutput.ReadToEndAsync()
@@ -66,13 +72,15 @@ public static class CapsLockPlusStartup {
     [DllImport("kernel32.dll")]
     private static extern bool CloseHandle(IntPtr handle);
 
-    public static uint Run(string executable, string entry, string directory, string name) {
+    public static uint Run(string executable, string entry, string directory, string name, string checks) {
         IntPtr desktop = CreateDesktop(name, IntPtr.Zero, IntPtr.Zero, 0, 0x01FF, IntPtr.Zero);
         if (desktop == IntPtr.Zero) throw new Win32Exception();
         try {
             var startup = new StartupInfo { Size = Marshal.SizeOf(typeof(StartupInfo)), Desktop = name };
-            var command = new StringBuilder(string.Format("\"{0}\" /ErrorStdOut \"{1}\" --check-startup \"{2}\"",
-                executable, entry, directory));
+            var command = new StringBuilder(string.Format("\"{0}\" /ErrorStdOut", executable));
+            if (checks.Length > 0) command.AppendFormat(" /include \"{0}\"", checks);
+            command.AppendFormat(" \"{0}\" --check-startup \"{1}\"", entry, directory);
+            if (checks.Length > 0) command.Append(" --run-checks");
             ProcessInfo process;
             if (!CreateProcess(executable, command, IntPtr.Zero, IntPtr.Zero, false, 0x08000000,
                 IntPtr.Zero, directory, ref startup, out process))
@@ -101,7 +109,7 @@ public static class CapsLockPlusStartup {
 
 $name = 'CapsLockPlusCheck-' + [Guid]::NewGuid().ToString('N')
 $scratch = (New-Item -ItemType Directory -Path ([IO.Path]::Combine([IO.Path]::GetTempPath(), $name))).FullName
-$result = [CapsLockPlusStartup]::Run($Interpreter, $entry, $scratch, $name)
+$result = [CapsLockPlusStartup]::Run($Interpreter, $entry, $scratch, $name, $checks)
 $logPath = Join-Path $scratch 'startup-check.log'
 $log = if (Test-Path -LiteralPath $logPath) { Get-Content -Raw -LiteralPath $logPath } else { '' }
 if ($result -ne 0 -or $log.Trim() -notmatch ('^CAPSLOCK_PLUS_STARTUP_OK 2\.[^ ]+ ' + [Regex]::Escape($name) + '$')) {

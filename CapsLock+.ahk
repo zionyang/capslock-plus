@@ -22,13 +22,17 @@ if A_Args.Length && A_Args[1] = "--check-startup" {
         ExitApp(2)
     if InStr(StrGet(name, "UTF-16"), "CapsLockPlusCheck-") != 1
         ExitApp(2)
-    if A_Args.Length != 2 || !DirExist(A_Args[2])
+    if A_Args.Length < 2 || !DirExist(A_Args[2])
         ExitApp(2)
     SetWorkingDir(A_Args[2])
     try {
         initAll(true)
         if !qbarIconsReady || !GuiHwnd || !IsObject(obj) || !IsObject(keyset)
             throw Error("Initialization did not create the expected runtime state")
+        if A_Args.Length = 3 && A_Args[3] = "--run-checks" {
+            checkFunction := "runMigrationChecks"
+            %checkFunction%()
+        }
         FileAppend("CAPSLOCK_PLUS_STARTUP_OK " A_AhkVersion " " StrGet(name, "UTF-16") "`n", "startup-check.log", "UTF-8")
         ExitApp(0)
     } catch Error as err {

@@ -16,7 +16,6 @@ CLSets["QRun"]=
 settingsInit(checkStartup := false) {
     global settingsModifyTime, CLSets, setsChanges, iniSections
     global lang_settingsDemoFileContent_1, lang_settingsDemoFileContent_2
-    global settingsModifyTime ;设置文件的修改时间
     CLSets := lookup()
     CLSets["length"] := lookup()
     setsChanges := lookup()
@@ -59,7 +58,6 @@ settingsInit(checkStartup := false) {
     }
     lang_settingsDemoFileContent_1:=""
     lang_settingsDemoFileContent_2:=""
-    local sectionValue
     settingsModifyTime := FileGetTime("CapsLock+settings.ini")
     ;  IniRead, settingsSections, CapsLock+settings.ini, , , %A_Space%
     ;  sectionArr:=StrSplit(settingsSections,"`n")
@@ -76,228 +74,106 @@ settingsInit(checkStartup := false) {
         globalSettings()
         setShortcutKey()
         SetTimer(monitorSettingsFile, 500)
-    } else if CLSets["Global"]["allowClipboard"] != "0" {
-        CLSets["Global"]["allowClipboard"] := 1
     }
-
-
 }
 
 ;监控设置文件的修改，并作出改动
 monitorSettingsFile() {
     global settingsModifyTime, needInitQ
-    if !FileExist("CapsLock+settings.ini")
+    try lastWrite := FileGetTime("CapsLock+settings.ini")
+    catch OSError
         return
-    latestModifyTime := FileGetTime("CapsLock+settings.ini")
-    if(latestModifyTime!=settingsModifyTime)
-    {
-        settingsModifyTime:=latestModifyTime
-        ;  IniRead, settingsSections, CapsLock+settings.ini, , , %A_Space%
-        ;  sectionArr:=StrSplit(settingsSections,"`n")
+    if lastWrite = settingsModifyTime
+        return
+    settingsModifyTime := lastWrite
 
-        changed := lookup()
-        for sectionValue in iniSections {
-            setsChanges[sectionValue] := {deleted: [], modified: lookup(), appended: lookup()}
-            changed[sectionValue] := settingsSectionInit(sectionValue)
+    changed := lookup()
+    for section in iniSections {
+        setsChanges[section] := {deleted: [], modified: lookup(), appended: lookup()}
+        changed[section] := settingsSectionInit(section)
+    }
+    globalChanges := setsChanges["Global"]
+    if changed["Keys"] || globalChanges.modified.Has("default_hotkey_scheme")
+        keysInit()
+    for changes in [globalChanges.deleted, globalChanges.modified, globalChanges.appended] {
+        for key, value in changes {
+            option := changes is Array ? value : key
+            if option = "autostart"
+                SetTimer(globalSettings, -1)
+            else if option = "loadScript"
+                SetTimer(jsEval_init, -1)
         }
-
-
-        if(changed["Keys"])
-        {
-            SetTimer(keysInit, -1)
-        }
-        if(changed["Global"]) ;如果global改过
-        {
-
-        for changes in [setsChanges["Global"].deleted, setsChanges["Global"].modified, setsChanges["Global"].appended] {
-            for key, value in changes {
-                option := changes is Array ? value : key
-                if option = "autostart"
-                    SetTimer(globalSettings, -1)
-                else if option = "loadScript"
-                    SetTimer(jsEval_init, -1)
-            }
-        }
-
-
-        }
-        if(changed["TabHotString"])
-        {
-            SetTimer(hotStringInit, -1)
-        }
-        if(changed["TTranslate"])
-        {
-            SetTimer(youdaoApiInit, -1)
-        }
-        ;如果有新添加的字段，要在这句上面添加一个if，这样文件改动才会修改到相应的内容
-        if(changed["QStyle"])
-        {
-            global needInitQ:=1 ;+q初始化标志位
-            CLq()
-            return ;如果整个Q都重绘，那也不用在单独重载QListView了，返回好了
-        }
-        if(changed["QSearch"])
-        {
-            SetTimer(QListIconInit, -1)
-        }
-        if(changed["QWeb"]||changed["QRun"])
-        {
-            SetTimer(QListIconInit, -1)
-            SetTimer(hotStringInit, -1)
-        }
+    }
+    if changed["TabHotString"] || changed["QWeb"] || changed["QRun"]
+        hotStringInit()
+    if changed["TTranslate"]
+        SetTimer(youdaoApiInit, -1)
+    if changed["QStyle"] {
+        needInitQ := true
+        CLq()
+    } else if changed["QSearch"] || changed["QWeb"] || changed["QRun"] {
+        QListIconInit()
     }
 }
 
-getShortSetKey(str)
-{
+getShortSetKey(str) {
     return RegExReplace(str, "\s*<.*>$")
 }
 
-settingsSectionInit(sectionValue)
-{
-    isChange:=0 ;这个字段是否有改动过
-    try settingsKeys := IniRead("CapsLock+settings.ini", sectionValue)
+settingsSectionInit(section) {
+    settingsFile := "CapsLock+settings.ini"
+    qbarSection := section = "QSearch" || section = "QRun" || section = "QWeb"
+    try rows := IniRead(settingsFile, section)
     catch OSError
-        settingsKeys := ""
-    settingsKeys:=RegExReplace(settingsKeys, "m`n)=.*$")
-    keyArr := settingsKeys = "" ? [] : StrSplit(settingsKeys, "`n")
+        rows := ""
 
+    current := lookup()
+    previous := CLSets.Has(section) ? CLSets[section] : lookup()
+    changes := setsChanges[section]
+    for row in StrSplit(rows, "`n") {
+        if !(separator := InStr(row, "="))
+            continue
+        name := Trim(SubStr(row, 1, separator - 1))
+        value := IniRead(settingsFile, section, name, "")
+        if section = "Keys" && !RegExMatch(value, "i)^keyFunc_")
+            continue
+        if !qbarSection {
+            current[name] := value
+            continue
+        }
+        key := getShortSetKey(name)
+        old := previous[key]
+        current[key] := IsObject(old) && old.fullKey == name && old.setValue == value
+            ? old : {fullKey: name, setValue: value}
+    }
+    if section = "Global" {
+        current["allowClipboard"] := current["allowClipboard"] != "0" ? 1 : 0
+        if !current["default_hotkey_scheme"]
+            current["default_hotkey_scheme"] := "capslox"
+    }
 
-    tempLen:=CLSets["length"][sectionValue]
-    if !IsNumber(tempLen) ;如果还没初始化过
-    {
-        CLSets[sectionValue] := lookup()
-        _clsetsSec:=CLSets[sectionValue]
-        CLSets["length"][sectionValue]:=0
-
-        for key,keyValue in keyArr
-        {
-            setValue := IniRead("CapsLock+settings.ini", sectionValue, keyValue, A_Space)
-
-            if sectionValue = "QSearch" || sectionValue = "QRun" || sectionValue = "QWeb" ;如果是这些里面的，用对象来保存，否则直接key=value
-            {
-                shortKey:=getShortSetKey(keyValue) ;从 abc(xxx) 中提取出 abc，用来作关键字
-                _clsetsSec[shortKey]:={}
-                _t:=_clsetsSec[shortKey]
-                _t.fullKey:=keyValue
-                _t.setValue:=setValue
+    for key, old in previous {
+        if !current.Has(key) {
+            changes.deleted.Push(qbarSection ? old.fullKey : key)
+        } else if qbarSection {
+            entry := current[key]
+            if !(old.fullKey == entry.fullKey) {
+                changes.deleted.Push(old.fullKey)
+                changes.appended[entry.fullKey] := entry.setValue
+            } else if !(old.setValue == entry.setValue) {
+                changes.modified[entry.fullKey] := entry.setValue
             }
-            else if(sectionValue="Keys")
-            {
-                ;如果是 keys 项的值，控制它们的开头必须为 "keyFunc_" ，以避免调用到其他非 keyFunc_ 函数
-                ;同时，也就要求所有按键函数名应该以 "keyFunc_" 开头
-                if(SubStr(setValue,1,8)="keyFunc_")
-                    _clsetsSec[keyValue]:=setValue
-                ;  else
-                ;      _clsetsSec[keyValue]:="keyFunc_" . setValue
-            }
-            else
-            {
-                _clsetsSec[keyValue]:=setValue
-            }
-            CLSets["length"][sectionValue]++
+        } else if !(old == current[key]) {
+            changes.modified[key] := current[key]
         }
     }
-    else ;不是初始化
-    {
-        _clsetsSec:=CLSets[sectionValue]
-        if sectionValue = "QSearch" || sectionValue = "QRun" || sectionValue = "QWeb"
-        {
-            for key,value in  _clsetsSec
-            {
-                _fullKey:=value.fullKey
-                valNew := IniRead("CapsLock+settings.ini", sectionValue, _fullKey, A_Space)
-                if(valNew="") ;已删除
-                {
-                    ;在这里接直接删除CLSets的话，循环的index会被弄乱，跑完for才删除CLSets
-                    setsChanges[sectionValue].deleted.Push(_fullKey)
-                    isChange:=1
-                }
-                else
-                {
-                    if(value.setValue!=valNew)
-                    {
-                        shortKey:=getShortSetKey(key)
-                        _t:=_clsetsSec[shortKey]
-                        _t.fullKey:=key
-                        _t.setValue:=valNew
-                        ;  if(sectionValue!="TabHotString")
-                            setsChanges[sectionValue].modified[key]:=valNew
-                        isChange:=1
-                    }
-                }
-            }
-
-            for key, value in setsChanges[sectionValue].deleted
-            {
-                _clsetsSec.Delete(value)
-                CLSets["length"][sectionValue]--
-            }
-
-            for key,value in keyArr
-            {
-                existing := _clsetsSec[getShortSetKey(value)]
-                valOld := IsObject(existing) ? existing.setValue : ""
-                if(!(valOld=0||valOld)) ;如果未声明过的变量， 新添加
-                {
-                    valNew := IniRead("CapsLock+settings.ini", sectionValue, value, A_Space)
-                    shortKey:=getShortSetKey(value)
-                    _clsetsSec[shortKey]:={}
-                    _t:=_clsetsSec[shortKey]
-                    _t.fullKey:=value
-                    _t.setValue:=valNew
-                    CLSets["length"][sectionValue]++
-                    ;  if(sectionValue!="TabHotString")
-                        setsChanges[sectionValue].appended[value]:=valNew
-                    isChange:=1
-                }
-            }
-        }
-        else ;如果不在QSearch,QRun,QWeb之中
-        {
-            for key,value in  _clsetsSec
-            {
-                valNew := IniRead("CapsLock+settings.ini", sectionValue, key, A_Space)
-                if(valNew="") ;已删除
-                {
-                    ;在这里接直接删除CLSets的话，循环的index会被弄乱，跑完for才删除CLSets
-                    setsChanges[sectionValue].deleted.Push(key)
-                    isChange:=1
-                }
-                else
-                {
-                    if(value!=valNew)
-                    {
-                        ;  msgbox, % value . "@" . valNew
-                        _clsetsSec[key]:=valNew
-                        setsChanges[sectionValue].modified[key]:=valNew
-                        isChange:=1
-                    }
-                }
-            }
-
-            for key, value in setsChanges[sectionValue].deleted
-            {
-                _clsetsSec.Delete(value)
-                CLSets["length"][sectionValue]--
-            }
-
-            for key,value in keyArr
-            {
-                valOld:=_clsetsSec[value]
-                if(!(valOld=0||valOld)) ;如果未声明过的变量， 新添加
-                {
-                    valNew := IniRead("CapsLock+settings.ini", sectionValue, value, A_Space)
-                    _clsetsSec[value]:=valNew
-                    CLSets["length"][sectionValue]++
-                    setsChanges[sectionValue].appended[value]:=valNew
-                    isChange:=1
-                }
-            }
-        }
-
+    for key, entry in current {
+        if !previous.Has(key)
+            changes.appended[qbarSection ? entry.fullKey : key] := qbarSection ? entry.setValue : entry
     }
-return isChange
+    CLSets[section] := current
+    CLSets["length"][section] := current.Count
+    return changes.deleted.Length || changes.modified.Count || changes.appended.Count
 }
 
 
@@ -326,9 +202,6 @@ globalSettings() {
             FileDelete(autostartLnk)
         }
     }
-
-    if(CLsets["Global"]["allowClipboard"]!="0")
-        CLsets["Global"]["allowClipboard"]:=1
 
 }
 
