@@ -57,7 +57,8 @@ checkWindowMigration() {
         pushWinMinimizeStack()
         check(WinGetMinMax(firstId) = -1, "Push minimizes this test window")
         popWinMinimizeStack()
-        check(!minimizeWinArr.Length, "Pop consumes the saved window")
+        check(!minimizeWinArr.Length && WinGetMinMax(firstId) = 0,
+            "Pop consumes the saved window and restores it")
 
         winJumpSelected := secondId
         winJumpIgnoreCount := 1

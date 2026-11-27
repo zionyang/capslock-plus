@@ -61,6 +61,7 @@ checkKeySettings() {
     check(A_MaxHotkeysPerInterval = 500, "Legacy rate limit for key and wheel hotkeys")
     check(keyset["press_caps"] = "keyFunc_toggleCapsLock", "Default CapsLock action")
     check(keyset["caps_backquote"] = "keyFunc_doNothing", "Default capslox scheme")
+    checkCapsloxLayoutActions()
     checkKeyActions()
     check(!CLSets["Keys"].Has("caps_f7"), "Defaults must stay out of the raw INI section")
     check(keyFunctions.Has("KEYFUNC_EXAMPLE1"), "Bundled userAHK example registration")
@@ -85,7 +86,11 @@ checkKeySettings() {
         }
         check(keyset["press_caps"] = "keyFunc_esc", "Timer applies the edited CapsLock action")
         check(keyset["caps_backquote"] = "keyFunc_winbind_activate(9)", "Explicit legacy scheme")
+        check(keyset["caps_b"] = "keyFunc_moveDown(5)"
+            && keyset["caps_lalt_q"] = "keyFunc_activateSideWin(c)"
+            && !keyset.Has("caps_win_1"), "The legacy layout replaces the prior movement and modifier actions")
         checkKeyActions()
+        checkLayoutQuoteArguments()
         check(!CLSets["Keys"].Has("caps_f8"), "Non-action name must not replace a key binding")
         runFunc(keyset["caps_f7"])
         check(migrationArguments.Length = 3 && migrationArguments[1] == "甲,乙"
@@ -99,10 +104,28 @@ checkKeySettings() {
         check(migrationArguments.Length = 2, "More than three arguments must not execute")
 
         IniDelete(file, "Keys", "press_caps")
+        IniDelete(file, "Global", "default_hotkey_scheme")
         FileSetTime(DateAdd(A_Now, 4, "Seconds"), file)
         monitorSettingsFile()
         check(keyset["press_caps"] = "keyFunc_toggleCapsLock", "Removing override restores the default")
+        checkCapsloxLayoutActions()
     } finally SetTimer(monitorSettingsFile, 0)
+}
+
+checkCapsloxLayoutActions() {
+    check(keyset["caps_b"] = "keyFunc_moveDown(10)"
+        && keyset["caps_lalt_q"] = "keyFunc_doNothing"
+        && keyset["caps_win_1"] = "keyFunc_winbind_binding(1)", "Capslox movement and modifier defaults")
+}
+
+checkLayoutQuoteArguments() {
+    original := keyFunctions["keyFunc_doubleChar"]
+    try {
+        keyFunctions["keyFunc_doubleChar"] := keyFunc_migrationProbe
+        runFunc(keyset["caps_quote"])
+        check(migrationArguments.Length = 2 && migrationArguments[1] = Chr(34) && migrationArguments[2] = Chr(34),
+            "The legacy layout passes two literal double quotes without sending input")
+    } finally keyFunctions["keyFunc_doubleChar"] := original
 }
 
 checkKeyActions() {
