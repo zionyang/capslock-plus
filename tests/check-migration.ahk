@@ -2,6 +2,7 @@
 #Include %A_ScriptDir%\tests\check-windows.ahk
 #Include %A_ScriptDir%\tests\check-qbar.ahk
 #Include %A_ScriptDir%\tests\check-math-board.ahk
+#Include %A_ScriptDir%\tests\check-extensions.ahk
 
 runMigrationChecks() {
     checkKeySettings()
@@ -9,6 +10,7 @@ runMigrationChecks() {
     checkWindowMigration()
     checkQbarMigration()
     checkMathBoardMigration()
+    checkExtensionMigration()
 }
 
 check(condition, message) {

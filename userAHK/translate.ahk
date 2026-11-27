@@ -45,24 +45,29 @@ ydApi_cus() {
     body := "q=" . UTF8encode(NativeString) . "&le=en&t=" . t . "&client=web&sign=" . sign . "&keyfrom=webdict"
     ; MsgBox,  ,  , %body%,
 
-    try
-    {
+    try {
         whr.Send(body)
-    }
-    catch
-    {
-        MsgBoxStr:= lang_yd_errorNoNet
-        Goto("setTransText_cus")
+        response := whr.ResponseText
+    } catch Error {
+        showTranslationResult(lang_yd_errorNoNet)
+        return
     }
 
-    responseStr := whr.ResponseText
-    transJson := JSON.Load(responseStr)
+    try result := formatCustomYoudaoResponse(response, NativeString)
+    catch Error
+        result := lang_yd_errorNoResults
+    showTranslationResult(result)
+}
 
-    MsgBoxStr := NativeString
+formatCustomYoudaoResponse(raw, source) {
+    transJson := JSON.Load(raw)
+    if !(transJson is Map)
+        return lang_yd_errorNoResults
+    MsgBoxStr := source
 
     if result := transJson.Get("fanyi", "") {
         MsgBoxStr .= "`r`n`r`n" lang_yd_trans "`r`n`r`n" result.Get("tran", "") "`r`n`r`n"
-        Goto("setTransText_cus")
+        return MsgBoxStr
     }
     if dict := transJson.Get("ec", "") {
         word := dict.Get("word", Map())
@@ -78,14 +83,9 @@ ydApi_cus() {
             for entry in phrases.Get("phrs", [])
                 MsgBoxStr .= entry.Get("headword", "") ": " entry.Get("translation", "") "`r`n`r`n"
         }
-        Goto("setTransText_cus")
+        return MsgBoxStr
     }
 
 
-    MsgBoxStr := lang_yd_errorNoResults
-
-    setTransText_cus:
-    ControlSetText(MsgBoxStr, transEditHwnd)
-    ControlFocus(transEditHwnd)
-    return
+    return lang_yd_errorNoResults
 }

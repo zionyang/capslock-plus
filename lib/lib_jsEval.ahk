@@ -179,7 +179,7 @@ scriptDemoInit() {
         else
         {
             setDemoModifyTime := FileGetTime("loadScript\scriptDemo.js")
-            thisScriptModifyTime := FileGetTime(A_ScriptName)
+            thisScriptModifyTime := FileGetTime(A_ScriptFullPath)
 
             thisScriptModifyTime := DateDiff(thisScriptModifyTime, setDemoModifyTime, "Seconds")
             if(thisScriptModifyTime > 0) ;如果主程序文件比较新，那就是更新过，那就覆盖一遍

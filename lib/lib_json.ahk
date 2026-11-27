@@ -1,12 +1,9 @@
 /**
  * Lib: JSON.ahk
  *     JSON lib for AutoHotkey.
- * Version:
- *     v2.1.3 [updated 04/18/2016 (MM/DD/YYYY)]
+ * Adapted from JSON.ahk v2.1.3 (2016-04-18) for AutoHotkey v2.
  * License:
  *     WTFPL [http://wtfpl.net/]
- * Requirements:
- *     Latest version of AutoHotkey (v1.1+ or v2.0-a+)
  * Installation:
  *     Use #Include JSON.ahk or copy into a function library folder and then
  *     use #Include <JSON>
