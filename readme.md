@@ -20,7 +20,10 @@ This branch uses AutoHotkey v2. The original source is available at the `legacy-
 2. Get the source from this branch and run `CapsLock+.ahk` with the v2 interpreter.
 3. CapsLock+ requests administrator privileges at startup and creates INI files beside the script. To migrate your settings, copy your existing `CapsLock+settings.ini` and window binding records to that directory.
 
-See the [migration and verification notes](docs/ahk-v2-migration.md) for test status and rollback.
+See the [AutoHotkey v2 user migration guide](docs/ahk-v2-user-migration.md) for
+version differences, configuration reuse and verification limits. Engineering
+test status and rollback details are in the
+[migration and verification notes](docs/ahk-v2-migration.md).
 
 ## How to set a custom function to a hotkey?
 1. Define a v2 function in `userAHK/main.ahk` and register it with `registerKeyFunctions` inside the existing `registerUserKeyFunctions()` function. The bundled `keyFunc_example2` is already registered.

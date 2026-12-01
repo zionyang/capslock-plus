@@ -20,7 +20,9 @@
 2. 获取此分支的源码，使用 v2 解释器运行 `CapsLock+.ahk`。
 3. 首次启动会请求管理员权限，并在脚本目录生成 INI。迁移时可将原 `CapsLock+settings.ini` 和窗口绑定记录的副本放到该目录。
 
-测试进度和回退方法见 [迁移与验收规范](docs/ahk-v2-migration.md)。
+新旧版区别、旧配置沿用和待验边界见
+[AutoHotkey v2 使用与迁移说明](docs/ahk-v2-user-migration.md)；工程测试进度和
+回退方法见 [迁移与验收规范](docs/ahk-v2-migration.md)。
 
 ## 怎么修改某个热键为自定义功能？
 1. 在 `userAHK/main.ahk` 编写 v2 函数，并在现有的 `registerUserKeyFunctions()` 中用 `registerKeyFunctions` 注册。内置的 `keyFunc_example1` 已注册。
