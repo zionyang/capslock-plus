@@ -1,4 +1,4 @@
-﻿/*
+/*
 提出settings.ini的设置信息
 
 ini demo:
@@ -13,12 +13,20 @@ CLSets["QRun"]=
     }
 }
 */
+newSettingsChanges() {
+    return {
+        deleted: [],
+        modified: newCaseInsensitiveMap(),
+        appended: newCaseInsensitiveMap()
+    }
+}
+
 settingsInit(checkStartup := false) {
     global settingsModifyTime, CLSets, setsChanges, iniSections
     global lang_settingsDemoFileContent_1, lang_settingsDemoFileContent_2
-    CLSets := lookup()
-    CLSets["length"] := lookup()
-    setsChanges := lookup()
+    CLSets := newCaseInsensitiveMap()
+    CLSets["length"] := newCaseInsensitiveMap()
+    setsChanges := newCaseInsensitiveMap()
     ;set.ini 里面所有字段名，有更新必须修改这里，否则会无法获取
     global iniSections:=["Global","QSearch","QRun","QWeb","TabHotString","QStyle","TTranslate","Keys"]
 
@@ -63,7 +71,7 @@ settingsInit(checkStartup := false) {
     ;  sectionArr:=StrSplit(settingsSections,"`n")
     for key,sectionValue in iniSections
     {
-        setsChanges[sectionValue] := {deleted: [], modified: lookup(), appended: lookup()}
+        setsChanges[sectionValue] := newSettingsChanges()
 
 
         settingsSectionInit(sectionValue)
@@ -87,9 +95,9 @@ monitorSettingsFile() {
         return
     settingsModifyTime := lastWrite
 
-    changed := lookup()
+    changed := newCaseInsensitiveMap()
     for section in iniSections {
-        setsChanges[section] := {deleted: [], modified: lookup(), appended: lookup()}
+        setsChanges[section] := newSettingsChanges()
         changed[section] := settingsSectionInit(section)
     }
     globalChanges := setsChanges["Global"]
@@ -127,8 +135,8 @@ settingsSectionInit(section) {
     qbarSection := section = "QSearch" || section = "QRun" || section = "QWeb"
     rows := IniRead(settingsFile, section, , "")
 
-    current := lookup()
-    previous := CLSets.Has(section) ? CLSets[section] : lookup()
+    current := newCaseInsensitiveMap()
+    previous := CLSets.Has(section) ? CLSets[section] : newCaseInsensitiveMap()
     changes := setsChanges[section]
     for row in StrSplit(rows, "`n") {
         if !(separator := InStr(row, "="))

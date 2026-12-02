@@ -316,7 +316,7 @@ restoreSystemClipboard(*) {
 
 ;运行函数字符串，被运行的函数的参数只接收字符串，参数分割按 CSV 方式
 ; Existing config and userAHK call names are case-insensitive.
-lookup() {
+newCaseInsensitiveMap() {
     result := Map()
     result.CaseSense := "Off"
     result.Default := ""
@@ -324,7 +324,7 @@ lookup() {
 }
 
 initKeyFunctions() {
-    global keyFunctions := lookup()
+    global keyFunctions := newCaseInsensitiveMap()
     registerKeyFunctions(
         keyFunc_doNothing, keyFunc_test, keyFunc_send, keyFunc_run,
         keyFunc_toggleCapsLock, keyFunc_mouseSpeedIncrease, keyFunc_mouseSpeedDecrease, keyFunc_moveLeft,
@@ -375,6 +375,13 @@ runFunc(spec) {
     }
     if args.Length <= 3
         action(args*)
+}
+
+runCapsHotkey(actionName) {
+    global Capslock2, keyset
+    try
+        runFunc(keyset[actionName])
+    Capslock2 := ""
 }
 
 

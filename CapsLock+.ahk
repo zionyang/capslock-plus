@@ -191,18 +191,12 @@ LAlt:: return
 #HotIf capsLeftAltDown()
 WheelUp::
 <!WheelUp:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_wheelUp"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_wheelUp")
 }
 
 WheelDown::
 <!WheelDown:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_wheelDown"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_wheelDown")
 }
 
 #HotIf CapsLock && !capsLeftAltDown()
@@ -276,90 +270,54 @@ enter::
 esc::
 backspace::
 ralt:: {
-    global
-    try
-        runFunc(keyset["caps_" . A_ThisHotkey])
-    Capslock2:=""
+    runCapsHotkey("caps_" . A_ThisHotkey)
 }
 
 `:: {
-    global
-    try
-        runFunc(keyset["caps_backQuote"])
-    Capslock2:=""
+    runCapsHotkey("caps_backQuote")
 }
 
 
 -:: {
-    global
-    try
-        runFunc(keyset["caps_minus"])
-    Capslock2:=""
+    runCapsHotkey("caps_minus")
 }
 
 =:: {
-    global
-    try
-        runFunc(keyset["caps_equal"])
-    Capslock2:=""
+    runCapsHotkey("caps_equal")
 }
 
 
 [:: {
-    global
-    try
-        runFunc(keyset["caps_leftSquareBracket"])
-    Capslock2:=""
+    runCapsHotkey("caps_leftSquareBracket")
 }
 
 ]:: {
-    global
-    try
-        runFunc(keyset["caps_rightSquareBracket"])
-    Capslock2:=""
+    runCapsHotkey("caps_rightSquareBracket")
 }
 
 \:: {
-    global
-    try
-        runFunc(keyset["caps_backslash"])
-    Capslock2:=""
+    runCapsHotkey("caps_backslash")
 }
 
 `;:: {
-    global
-    try
-        runFunc(keyset["caps_semicolon"])
-    Capslock2:=""
+    runCapsHotkey("caps_semicolon")
 }
 
 ':: {
-    global
-    try
-        runFunc(keyset["caps_quote"])
-    Capslock2:=""
+    runCapsHotkey("caps_quote")
 }
 
 
 ,:: {
-    global
-    try
-        runFunc(keyset["caps_comma"])
-    Capslock2:=""
+    runCapsHotkey("caps_comma")
 }
 
 .:: {
-    global
-    try
-        runFunc(keyset["caps_dot"])
-    Capslock2:=""
+    runCapsHotkey("caps_dot")
 }
 
 /:: {
-    global
-    try
-        runFunc(keyset["caps_slash"])
-    Capslock2:=""
+    runCapsHotkey("caps_slash")
 }
 
 ;  RAlt::
@@ -374,584 +332,363 @@ ralt:: {
 #HotIf capsLeftAltDown()
 a::
 <!a:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_a"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_a")
 }
 
 b::
 <!b:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_b"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_b")
 }
 
 c::
 <!c:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_c"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_c")
 }
 
 d::
 <!d:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_d"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_d")
 }
 
 e::
 <!e:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_e"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_e")
 }
 
 f::
 <!f:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_f"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_f")
 }
 
 g::
 <!g:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_g"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_g")
 }
 
 h::
 <!h:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_h"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_h")
 }
 
 i::
 <!i:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_i"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_i")
 }
 
 j::
 <!j:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_j"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_j")
 }
 
 k::
 <!k:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_k"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_k")
 }
 
 l::
 <!l:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_l"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_l")
 }
 
 m::
 <!m:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_m"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_m")
 }
 
 n::
 <!n:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_n"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_n")
 }
 
 o::
 <!o:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_o"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_o")
 }
 
 p::
 <!p:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_p"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_p")
 }
 
 q::
 <!q:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_q"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_q")
 }
 
 r::
 <!r:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_r"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_r")
 }
 
 s::
 <!s:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_s"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_s")
 }
 
 t::
 <!t:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_t"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_t")
 }
 
 u::
 <!u:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_u"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_u")
 }
 
 v::
 <!v:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_v"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_v")
 }
 
 w::
 <!w:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_w"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_w")
 }
 
 x::
 <!x:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_x"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_x")
 }
 
 y::
 <!y:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_y"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_y")
 }
 
 z::
 <!z:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_z"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_z")
 }
 
 `::
 <!`:: {
-    global
-        runFunc(keyset["caps_lalt_backquote"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_backquote")
 }
 
 1::
 <!1:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_1"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_1")
 }
 
 2::
 <!2:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_2"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_2")
 }
 
 3::
 <!3:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_3"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_3")
 }
 
 4::
 <!4:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_4"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_4")
 }
 
 5::
 <!5:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_5"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_5")
 }
 
 6::
 <!6:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_6"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_6")
 }
 
 7::
 <!7:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_7"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_7")
 }
 
 8::
 <!8:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_8"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_8")
 }
 
 9::
 <!9:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_9"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_9")
 }
 
 0::
 <!0:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_0"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_0")
 }
 
 -::
 <!-:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_minus"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_minus")
 }
 
 =::
 <!=:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_equal"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_equal")
 }
 
 BackSpace::
 <!BackSpace:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_backspace"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_backspace")
 }
 
 Tab::
 <!Tab:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_tab"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_tab")
 }
 
 [::
 <![:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_leftSquareBracket"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_leftSquareBracket")
 }
 
 ]::
 <!]:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_rightSquareBracket"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_rightSquareBracket")
 }
 
 \::
 <!\:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_Backslash"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_Backslash")
 }
 
 `;::
 <!`;:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_semicolon"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_semicolon")
 }
 
 '::
 <!':: {
-    global
-    try
-        runFunc(keyset["caps_lalt_quote"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_quote")
 }
 
 Enter::
 <!Enter:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_enter"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_enter")
 }
 
 ,::
 <!,:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_comma"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_comma")
 }
 
 .::
 <!.:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_dot"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_dot")
 }
 
 /::
 <!/:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_slash"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_slash")
 }
 
 Space::
 <!Space:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_space"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_space")
 }
 
 RAlt::
 <!RAlt:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_ralt"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_ralt")
 }
 
 F1::
 <!F1:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_f1"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_f1")
 }
 
 F2::
 <!F2:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_f2"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_f2")
 }
 
 F3::
 <!F3:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_f3"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_f3")
 }
 
 F4::
 <!F4:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_f4"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_f4")
 }
 
 F5::
 <!F5:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_f5"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_f5")
 }
 
 F6::
 <!F6:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_f6"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_f6")
 }
 
 F7::
 <!F7:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_f7"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_f7")
 }
 
 F8::
 <!F8:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_f8"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_f8")
 }
 
 F9::
 <!F9:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_f9"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_f9")
 }
 
 F10::
 <!F10:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_f10"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_f10")
 }
 
 F11::
 <!F11:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_f11"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_f11")
 }
 
 F12::
 <!F12:: {
-    global
-    try
-        runFunc(keyset["caps_lalt_f12"])
-    Capslock2:=""
+    runCapsHotkey("caps_lalt_f12")
 }
 
 #HotIf CapsLock
 #1:: {
-    global
-    try
-        runFunc(keyset["caps_win_1"])
-    Capslock2:=""
+    runCapsHotkey("caps_win_1")
 }
 
 #2:: {
-    global
-    try
-        runFunc(keyset["caps_win_2"])
-    Capslock2:=""
+    runCapsHotkey("caps_win_2")
 }
 
 #3:: {
-    global
-    try
-        runFunc(keyset["caps_win_3"])
-    Capslock2:=""
+    runCapsHotkey("caps_win_3")
 }
 
 #4:: {
-    global
-    try
-        runFunc(keyset["caps_win_4"])
-    Capslock2:=""
+    runCapsHotkey("caps_win_4")
 }
 
 #5:: {
-    global
-    try
-        runFunc(keyset["caps_win_5"])
-    Capslock2:=""
+    runCapsHotkey("caps_win_5")
 }
 
 #6:: {
-    global
-    try
-        runFunc(keyset["caps_win_6"])
-    Capslock2:=""
+    runCapsHotkey("caps_win_6")
 }
 
 #7:: {
-    global
-    try
-        runFunc(keyset["caps_win_7"])
-    Capslock2:=""
+    runCapsHotkey("caps_win_7")
 }
 
 #8:: {
-    global
-    try
-        runFunc(keyset["caps_win_8"])
-    Capslock2:=""
+    runCapsHotkey("caps_win_8")
 }
 
 #9:: {
-    global
-    try
-        runFunc(keyset["caps_win_9"])
-    Capslock2:=""
+    runCapsHotkey("caps_win_9")
 }
 
 #0:: {
-    global
-    try
-        runFunc(keyset["caps_win_0"])
-    Capslock2:=""
+    runCapsHotkey("caps_win_0")
 }
 ;  #s::
 ;      keyFunc_activateSideWin("l")

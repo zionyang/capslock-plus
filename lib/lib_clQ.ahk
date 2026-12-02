@@ -1,4 +1,4 @@
-﻿
+
 
 
 ;  #Include lib_functions.ahk ;引入函数库
@@ -84,7 +84,7 @@ shortPinYinObj:
 ;将开始菜单的数据保存为对象
 loopStarMenuObjInit() {
     global
-    starMenuObj := lookup()
+    starMenuObj := newCaseInsensitiveMap()
     _arr:=[]
     _arr.push(A_StartMenu . "\*")
     _arr.push(A_StartMenuCommon . "\*")
@@ -657,7 +657,7 @@ QListIconInit(checkStartup := false) {
                     else
                         listHide0.Push(keyAdd)
                 }
-                setsChanges[QValue].appended:=lookup()
+                setsChanges[QValue].appended:=newCaseInsensitiveMap()
 
                 ;动态修改
                 for keyMdf,value in setsChanges[QValue].modified
@@ -693,7 +693,7 @@ QListIconInit(checkStartup := false) {
                     else
                         listHide0.Push(keyMdf)
                 }
-                setsChanges[QValue].modified:=lookup()
+                setsChanges[QValue].modified:=newCaseInsensitiveMap()
             }
             return
         }
@@ -715,8 +715,8 @@ QListIconInit(checkStartup := false) {
         ;  VarSetCapacity(sfi, 10240000)
 
 
-        iconsArray0 := lookup()
-        iconsArray1 := lookup()
+        iconsArray0 := newCaseInsensitiveMap()
+        iconsArray1 := newCaseInsensitiveMap()
 
 
         qrunObjIconInit() ;初始化qrun的icon
@@ -751,7 +751,7 @@ QListIconInit(checkStartup := false) {
         }
 
         if checkStartup
-            starMenuObj := lookup()
+            starMenuObj := newCaseInsensitiveMap()
         else
             loopStarMenuObjInit() ;初始化开始菜单对象
         for key,value in starMenuObj
