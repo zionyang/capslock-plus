@@ -26,25 +26,7 @@ registerUserKeyFunctions() {
 }
 
 
-; This function calls the Youdao translation web API to achieve free translation functionality.
-; It is an unconventional method, but I hope it can give you some inspiration.
-; How to use:
-; 1. add below setting under the [Keys] section in `CapsLock+settings.ini`:
+; keyFunc_translate_cus is a compatibility alias defined in translate.ahk.
+; It uses the paid Youdao API configured under [TTranslate].
+; To bind it:
 ;   caps_f9=keyFunc_translate_cus
-; 2. Save, reload Capslock+ (CapsLock+F5)
-; 3. Press `CapsLock+F9` to invoke the function
-keyFunc_translate_cus(){
-    global
-    selText:=getSelText()
-    if(selText)
-    {
-        ydTranslate_cus(selText)
-    }
-    else
-    {
-        ydTranslate_cus(captureSelectedText("^{Left}^+{Right}^{insert}", 0.05))
-    }
-    SetTimer(setTransGuiActive, -400)
-    Return
-
-}
