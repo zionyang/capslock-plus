@@ -20,6 +20,11 @@
 2. 获取此分支的源码，使用 v2 解释器运行 `CapsLock+.ahk`。
 3. 首次启动会请求管理员权限，并在脚本目录生成 INI。迁移时可将原 `CapsLock+settings.ini` 和窗口绑定记录的副本放到该目录。
 
+源码模式会在启动时读取同目录的 `userAHK/`。编译版由 Ahk2Exe 在构建时展开并嵌入
+`#Include`；因此覆盖 EXE 后，继续修改目录中的 `userAHK/main.ahk` 不会改变已经
+生成的 EXE。临时修改个人函数时请运行源码，需要把修改带入单文件 EXE 时必须重新
+编译。
+
 新旧版区别、旧配置沿用和待验边界见
 [AutoHotkey v2 使用与迁移说明](docs/ahk-v2-user-migration.md)；工程测试进度和
 回退方法见 [迁移与验收规范](docs/ahk-v2-migration.md)。

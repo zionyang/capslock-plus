@@ -1,36 +1,54 @@
-param([Parameter(Mandatory)][string]$Interpreter, [switch]$MigrationChecks, [switch]$SparseSettings)
+param(
+    [Parameter(Mandatory)][string]$Interpreter,
+    [switch]$MigrationChecks,
+    [switch]$SparseSettings,
+    [switch]$Compiled
+)
 
 $ErrorActionPreference = 'Stop'
 $Interpreter = (Resolve-Path -LiteralPath $Interpreter).Path
-$entry = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../CapsLock+.ahk')).Path
-$checks = if ($MigrationChecks) { Join-Path $PSScriptRoot 'check-migration.ahk' } else { '' }
+if ($Compiled -and $MigrationChecks) {
+    throw 'MigrationChecks are compiled into the source test build and cannot be injected into a release EXE'
+}
+$entry = if ($Compiled) {
+    ''
+} else {
+    (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../CapsLock+.ahk')).Path
+}
+$checks = if ($MigrationChecks) {
+    Join-Path $PSScriptRoot 'check-migration.ahk'
+} else {
+    ''
+}
 
-$info = [Diagnostics.ProcessStartInfo]::new($Interpreter)
-$info.UseShellExecute = $false
-$info.CreateNoWindow = $true
-$info.RedirectStandardOutput = $true
-$info.RedirectStandardError = $true
-foreach ($argument in @('/ErrorStdOut=UTF-8', '/Validate')) {
-    $info.ArgumentList.Add($argument)
-}
-if ($checks) {
-    $info.ArgumentList.Add('/include')
-    $info.ArgumentList.Add($checks)
-}
-$info.ArgumentList.Add($entry)
-$validator = [Diagnostics.Process]::Start($info)
-try {
-    $output = $validator.StandardOutput.ReadToEndAsync()
-    $errors = $validator.StandardError.ReadToEndAsync()
-    if (!$validator.WaitForExit(10000)) {
-        $validator.Kill()
-        throw 'AutoHotkey validation timed out'
+if (!$Compiled) {
+    $info = [Diagnostics.ProcessStartInfo]::new($Interpreter)
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    foreach ($argument in @('/ErrorStdOut=UTF-8', '/Validate')) {
+        $info.ArgumentList.Add($argument)
     }
-    if ($validator.ExitCode -ne 0 -or $output.Result -or $errors.Result) {
-        throw "AutoHotkey validation failed ($($validator.ExitCode))`n$($output.Result)$($errors.Result)"
+    if ($checks) {
+        $info.ArgumentList.Add('/include')
+        $info.ArgumentList.Add($checks)
     }
-} finally {
-    $validator.Dispose()
+    $info.ArgumentList.Add($entry)
+    $validator = [Diagnostics.Process]::Start($info)
+    try {
+        $output = $validator.StandardOutput.ReadToEndAsync()
+        $errors = $validator.StandardError.ReadToEndAsync()
+        if (!$validator.WaitForExit(10000)) {
+            $validator.Kill()
+            throw 'AutoHotkey validation timed out'
+        }
+        if ($validator.ExitCode -ne 0 -or $output.Result -or $errors.Result) {
+            throw "AutoHotkey validation failed ($($validator.ExitCode))`n$($output.Result)$($errors.Result)"
+        }
+    } finally {
+        $validator.Dispose()
+    }
 }
 
 # A private desktop makes suspended hotkeys and hidden GUI windows independent of the active desktop.
@@ -72,15 +90,19 @@ public static class CapsLockPlusStartup {
     [DllImport("kernel32.dll")]
     private static extern bool CloseHandle(IntPtr handle);
 
-    public static uint Run(string executable, string entry, string directory, string name, string checks) {
+    public static uint Run(string executable, string entry, string directory, string name, string checks, bool compiled) {
         IntPtr desktop = CreateDesktop(name, IntPtr.Zero, IntPtr.Zero, 0, 0x01FF, IntPtr.Zero);
         if (desktop == IntPtr.Zero) throw new Win32Exception();
         try {
             var startup = new StartupInfo { Size = Marshal.SizeOf(typeof(StartupInfo)), Desktop = name };
-            var command = new StringBuilder(string.Format("\"{0}\" /ErrorStdOut", executable));
-            if (checks.Length > 0) command.AppendFormat(" /include \"{0}\"", checks);
-            command.AppendFormat(" \"{0}\" --check-startup \"{1}\"", entry, directory);
-            if (checks.Length > 0) command.Append(" --run-checks");
+            var command = new StringBuilder(string.Format("\"{0}\"", executable));
+            if (!compiled) {
+                command.Append(" /ErrorStdOut");
+                if (checks.Length > 0) command.AppendFormat(" /include \"{0}\"", checks);
+                command.AppendFormat(" \"{0}\"", entry);
+            }
+            command.AppendFormat(" --check-startup \"{0}\"", directory);
+            if (!compiled && checks.Length > 0) command.Append(" --run-checks");
             ProcessInfo process;
             if (!CreateProcess(executable, command, IntPtr.Zero, IntPtr.Zero, false, 0x08000000,
                 IntPtr.Zero, directory, ref startup, out process))
@@ -112,7 +134,7 @@ $scratch = (New-Item -ItemType Directory -Path ([IO.Path]::Combine([IO.Path]::Ge
 if ($SparseSettings) {
     [IO.File]::WriteAllText((Join-Path $scratch 'CapsLock+settings.ini'), "[Global]`r`nautostart=0`r`n")
 }
-$result = [CapsLockPlusStartup]::Run($Interpreter, $entry, $scratch, $name, $checks)
+$result = [CapsLockPlusStartup]::Run($Interpreter, $entry, $scratch, $name, $checks, [bool]$Compiled)
 $logPath = Join-Path $scratch 'startup-check.log'
 $log = if (Test-Path -LiteralPath $logPath) { Get-Content -Raw -LiteralPath $logPath } else { '' }
 if ($result -ne 0 -or $log.Trim() -notmatch ('^CAPSLOCK_PLUS_STARTUP_OK 2\.[^ ]+ ' + [Regex]::Escape($name) + '$')) {

@@ -20,6 +20,12 @@ This branch uses AutoHotkey v2. The original source is available at the `legacy-
 2. Get the source from this branch and run `CapsLock+.ahk` with the v2 interpreter.
 3. CapsLock+ requests administrator privileges at startup and creates INI files beside the script. To migrate your settings, copy your existing `CapsLock+settings.ini` and window binding records to that directory.
 
+Source mode reads `userAHK/` from the program directory at startup. Ahk2Exe expands
+and embeds those `#Include` files when a compiled EXE is built. Editing
+`userAHK/main.ahk` next to an existing EXE therefore does not change that EXE;
+run the source for temporary changes, and rebuild to include them in the
+single-file executable.
+
 See the [AutoHotkey v2 user migration guide](docs/ahk-v2-user-migration.md) for
 version differences, configuration reuse and verification limits. Engineering
 test status and rollback details are in the

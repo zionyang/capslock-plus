@@ -7,6 +7,7 @@
 /old_version
 /img
 /clgif
+/dist/
 /.vscode
 /wb/node_modules
 # ignore files

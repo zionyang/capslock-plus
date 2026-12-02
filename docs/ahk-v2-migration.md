@@ -17,6 +17,8 @@
 - `CapsLock+settings.ini` 的内置模板包含 `[Global]`、`[Keys]`、`[QSearch]`、`[QRun]`、`[QWeb]`、`[QStyle]`、`[TabHotString]` 和 `[TTranslate]`。保留文件名、字段名、默认值和用户覆盖顺序。v1 首次生成 UTF-16 设置文件和只读的 `CapsLock+settingsDemo.ini`，随后每 500 毫秒检查设置文件的修改时间。
 - `CapsLock+winsInfosRecorder.ini` 以编号分节，按绑定类型保存 `bindType` 及带序号的窗口属性，如 `class_0`、`exe_0` 和 `id_0`。用测试窗口生成记录，再用 v2 读取同一份副本。
 - `userAHK/main.ahk` 是用户函数入口，`loadScript` 保存 JS 扩展。现有 INI 中的 `keyFunc_*` 名称继续有效。仓库示例随源码移植，用户自己的 v1 AHK 函数需转换为 v2 语法。用户配置、个人脚本、凭据和备份留在本机。
+- `userAHK` 的加载边界必须明确：源码模式在启动时读取外部文件；Ahk2Exe 在构建时展开 `#Include` 并嵌入单文件 EXE，覆盖后修改外部 `userAHK` 不会影响已生成 EXE。临时迭代运行源码，需要把个人函数带入 EXE 时重新编译。
+- 旧 `userAHK/translate.ahk` 中的有道免费网页接口和硬编码凭据已从当前工作树移除，`keyFunc_translate_cus` 改为付费 `[TTranslate]` 路径的兼容别名。该凭据曾存在于公开 Git 历史，删除当前文件不能撤回历史副本；不在本迁移中重写历史，若凭据仍有效须由服务端撤销或轮换。
 
 ## 实现约束
 
@@ -24,6 +26,7 @@
 2. 将 INI 中的动作名解析为已登记的 v2 函数对象。内置动作与 `userAHK` 共用一个忽略名称大小写的 `Map`。保留裸函数名、空括号，以及一至三个按 CSV 规则解析的字符串参数。纯逻辑自检也从这条调用路径进入。
 3. 第一轮沿用现有 MSHTML/COM 计算方式。验证现代 v2 下实际调用的 JSON、SHA256、MD5 路径。若保留现有实现确实不可行，在本文记录失败用例、替换理由和兼容影响，再决定方案。
 4. 保留单实例、提权、托盘、配置热重载和系统区域对应的界面语言。用 v1 的实测结果处理边缘行为。会改变兼容性或范围的决定记在本文件中。
+5. 当前源码不得包含旧有道免费接口或硬编码凭据。自动检查扫描当前文件和未忽略的新文件；源码历史是否改写是单独决策，不以当前文件已清理替代凭据轮换。
 
 ## 分阶段计划
 
@@ -88,6 +91,21 @@
 阶段 1 使用 PowerShell 7 执行 `tests/check-startup.ps1 -Interpreter <AutoHotkey v2 exe 路径>`。脚本先使用 `/Validate` 加载入口及整个包含链，再在独立的 Windows 测试桌面运行入口，检查内置配置、窗口记录、COM 和隐藏的 Qbar 初始化。临时目录保留测试 INI 与日志，成功时输出 `CAPSLOCK_PLUS_STARTUP_OK`。启动检查挂起热键，并跳过提权、加载动画、公共快捷方式和开始菜单图标扫描。真实桌面的行为由上方清单单独验收。
 
 加上 `-MigrationChecks` 运行阶段 2 的配置与分发自检。它在临时 UTF-16 INI 中切换键位方案、添加和删除覆盖项，并通过定时轮询验证实际读到的配置及 CSV 参数。真实键盘输入仍由桌面清单验收。
+
+仓库的普通启动、迁移自检和稀疏配置会分别在 32 位与 64 位
+AutoHotkey 2.0.22 上运行。`tests/check-source-safety.ps1` 拒绝旧有道免费接口、
+常见硬编码凭据格式和已知令牌格式；`.github/workflows/ahk-v2.yml` 还固定下载
+AutoHotkey 与 Ahk2Exe 的版本和压缩包 SHA-256。
+
+构建使用 `tools/build-release.ps1`。正式构建要求已提交工作树干净，输出
+`dist/CapsLock+.exe` 与 `dist/build-manifest.json`。清单记录源码提交、构建时间、
+解释器和编译器哈希、EXE 的 SHA-256，以及构建时嵌入的 `userAHK` 文件哈希；
+`dist/` 不进入版本控制，CI 只上传构建产物，不发布 Release。
+
+构建完成后，CI 还会在独立测试桌面启动一次新 EXE。另一个检查把同一 EXE 放到
+临时目录，写入一个故意无效的外部 `userAHK/main.ahk` 再次启动；两次都应成功，
+以证明 EXE 使用的是构建时嵌入内容，而不是覆盖目录中的同名个人脚本。该检查只
+覆盖启动边界，不替代最终 EXE 的完整桌面功能验收。
 
 补充比对 `legacy-v3.3.0.0` 与 v2 的动作表：按各自 AHK 版本解码字符串转义后，`capslox` 的 129 条和 `capslock_plus` 的 119 条默认键位、动作与参数均一致。隔离回归验证 INI 热重载后普通键、Alt 和 Win 组合的代表性映射正确切换，删除方案覆盖后回到默认方案，并验证成对引号配置实际传出两个字面引号。该检查不发送实体按键。
 
