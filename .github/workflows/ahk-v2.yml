@@ -6,7 +6,8 @@ on:
       - master
   push:
     branches:
-      - codex/ahk-v2-migration
+      - master
+  workflow_dispatch:
 
 permissions:
   contents: read
