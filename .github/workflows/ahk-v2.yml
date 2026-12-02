@@ -21,7 +21,7 @@ jobs:
     name: Source safety
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Reject legacy endpoints and embedded credentials
         shell: pwsh
         run: ./tests/check-source-safety.ps1
@@ -38,7 +38,7 @@ jobs:
           - arch: 64
             executable: AutoHotkey64.exe
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install AutoHotkey 2.0.22
         shell: pwsh
         run: |
@@ -65,7 +65,7 @@ jobs:
       - source-tests
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install pinned build tools
         shell: pwsh
         run: |
@@ -107,7 +107,7 @@ jobs:
             [Text.UTF8Encoding]::new($false)
           )
           ./tests/check-startup.ps1 -Interpreter (Join-Path $runtime 'CapsLock+.exe') -Compiled
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: CapsLockPlus-AutoHotkey-v2-${{ github.sha }}
           path: |
