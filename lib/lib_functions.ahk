@@ -386,23 +386,4 @@ runCapsHotkey(actionName) {
 }
 
 
-; 例子: 当您按下 Win+C 时隐藏鼠标光标. 再次按下 Win+C 显示.
-; 此脚本来自 www.autohotkey.com/forum/topic6107.html
-SystemCursor(mode := 1) {
-    static ids := [32512,32513,32514,32515,32516,32642,32643,32644,32645,32646,32648,32649,32650]
-    static normal := [], blank := [], hidden := false
-    if !normal.Length {
-        andMask := Buffer(128, 255), xorMask := Buffer(128, 0)
-        for id in ids {
-            cursor := DllCall("LoadCursor", "Ptr", 0, "Ptr", id, "Ptr")
-            normal.Push(DllCall("CopyImage", "Ptr", cursor, "UInt", 2, "Int", 0, "Int", 0, "UInt", 0, "Ptr"))
-            blank.Push(DllCall("CreateCursor", "Ptr", 0, "Int", 0, "Int", 0,
-                "Int", 32, "Int", 32, "Ptr", andMask, "Ptr", xorMask, "Ptr"))
-        }
-    }
-    hidden := mode = 0 || mode = "Off" || (!hidden && (mode = -1 || mode = "Toggle" || mode = "T"))
-    for index, id in ids {
-        cursor := DllCall("CopyImage", "Ptr", (hidden ? blank : normal)[index], "UInt", 2, "Int", 0, "Int", 0, "UInt", 0, "Ptr")
-        DllCall("SetSystemCursor", "Ptr", cursor, "UInt", id)
-    }
-}
+#Include %A_ScriptDir%\lib\lib_systemCursor.ahk

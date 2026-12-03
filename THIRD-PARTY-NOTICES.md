@@ -8,6 +8,10 @@ On 2026-12-04 this fork replaced the AHK_CNG-based hash implementation. The new 
 
 Earlier builds used code derived from jNizM's June 2020 AHK_CNG class. The license for that revision remains unconfirmed. [Original class](https://github.com/jNizM/AHK_CNG/blob/3492a4c065c8526a638fa297f96056df13029885/src/hash/class/class_bcrypt.ahk) · [MIT license added in October 2021](https://github.com/jNizM/AHK_CNG/commit/1bb19dda2596a0d39c722dd204c597f081ec38aa)
 
+## System cursors
+
+On 2026-12-04 this fork replaced the forum-derived cursor routine with project code licensed under GPL-2.0-only. `lib/lib_systemCursor.ahk` uses Windows cursor resources and installs private handles for the standard pointer roles. [SetSystemCursor](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setsystemcursor) · [CreateIconFromResourceEx](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-createiconfromresourceex)
+
 ## AutoHotkey-JSON by cocobelgica
 
 `lib/lib_json.ahk` retains the author's WTFPL notice and identifies the original JSON.ahk v2.1.3. [Original file and license notice](https://github.com/cocobelgica/AutoHotkey-JSON/blob/master/JSON.ahk)
