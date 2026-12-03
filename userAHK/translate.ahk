@@ -1,3 +1,4 @@
+; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-02, 2026-12-04.
 ; Compatibility alias for the old custom translation hotkey.
 ; Online translation now uses the paid Youdao API configured in
 ; [TTranslate]. The obsolete free endpoint and its embedded key were removed.

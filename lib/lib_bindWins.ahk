@@ -1,4 +1,5 @@
-﻿bindWinsInit() {
+﻿; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-04.
+bindWinsInit() {
     global winsInfos := Map(), winTapedX := -1, lastActiveWinId := 0
     global winTapButton := -1, winTapCount := 0
     file := "CapsLock+winsInfosRecorder.ini"

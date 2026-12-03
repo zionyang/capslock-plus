@@ -1,4 +1,5 @@
-﻿showLoading() {
+﻿; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-04.
+showLoading() {
     global
     ;~ global
     ;~ LoadingChar:=["—","/","|","\"]

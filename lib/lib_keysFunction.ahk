@@ -1,4 +1,5 @@
-﻿; keys functions start-------------
+﻿; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-04.
+; keys functions start-------------
 ; 所有按键对应功能都放在这，为防止从set.ini通过按键设置调用到非按键功能函数，
 ; 规定函数以"keyFunc_"开头
 

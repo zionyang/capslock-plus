@@ -1,4 +1,5 @@
-﻿;为了避免在IDE里Ctrl+C会复制一行，写个函数来获取
+﻿; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-02, 2026-12-04.
+;为了避免在IDE里Ctrl+C会复制一行，写个函数来获取
 getSelText_testVersion() {
     text := captureSelectedText("+{Left}^{c}+{Right}", 0.1)
     return StrLen(text) > 1 && SubStr(text, 1, 1) != "`r" ? SubStr(text, 2) : ""

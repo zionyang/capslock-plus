@@ -1,3 +1,4 @@
+; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-04.
 mouseSpeedInit() {
     global mouseSpeed, OrigMouseSpeed := 0
     value := CLSets["Global"]["mouseSpeed"]

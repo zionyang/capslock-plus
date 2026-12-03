@@ -91,9 +91,12 @@ jobs:
 
           "AHK_BASE=$(Join-Path $ahkDirectory 'AutoHotkey64.exe')" >> $env:GITHUB_ENV
           "AHK_COMPILER=$(Join-Path $compilerDirectory 'Ahk2Exe.exe')" >> $env:GITHUB_ENV
-      - name: Build release metadata
+      - name: Fetch matching AutoHotkey source and build the distribution
         shell: pwsh
-        run: ./tools/build-release.ps1 -Compiler $env:AHK_COMPILER -Base $env:AHK_BASE -OutputDirectory dist
+        run: |
+          $sourceArchive = Join-Path $env:RUNNER_TEMP 'AutoHotkey-2.0.22-source.zip'
+          Invoke-WebRequest -Uri 'https://codeload.github.com/AutoHotkey/AutoHotkey/zip/634c49a7e9429ab976166ff5ca5ecaafc44adade' -OutFile $sourceArchive
+          ./tools/build-release.ps1 -Compiler $env:AHK_COMPILER -Base $env:AHK_BASE -OutputDirectory dist -RuntimeSourceArchive $sourceArchive
       - name: Check compiled startup
         shell: pwsh
         run: ./tests/check-startup.ps1 -Interpreter ./dist/CapsLock+.exe -Compiled
@@ -109,11 +112,12 @@ jobs:
             [Text.UTF8Encoding]::new($false)
           )
           ./tests/check-startup.ps1 -Interpreter (Join-Path $runtime 'CapsLock+.exe') -Compiled
+      - name: Verify the downloadable archive
+        shell: pwsh
+        run: ./tests/check-release-package.ps1 -Path ./dist/CapsLockPlus-AutoHotkey-v2-${{ github.event.pull_request.head.sha || github.sha }}.zip
       - uses: actions/upload-artifact@v7
         with:
-          name: CapsLockPlus-AutoHotkey-v2-${{ github.event.pull_request.head.sha || github.sha }}
-          path: |
-            dist/CapsLock+.exe
-            dist/build-manifest.json
+          path: dist/CapsLockPlus-AutoHotkey-v2-${{ github.event.pull_request.head.sha || github.sha }}.zip
+          archive: false
           if-no-files-found: error
           retention-days: 14

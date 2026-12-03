@@ -1,4 +1,6 @@
+; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-04.
 ; Based on AHK_CNG by jNizM (https://github.com/jNizM/AHK_CNG).
+; See THIRD-PARTY-NOTICES.md for the source revision and license history.
 class bcrypt {
     static hash(text, algorithm, encoding := "UTF-8") {
         this.Check(DllCall("bcrypt\BCryptOpenAlgorithmProvider",

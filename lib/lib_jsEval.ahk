@@ -1,4 +1,5 @@
-﻿jsEval_init() {
+﻿; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-04.
+jsEval_init() {
     global obj
     ;comObjError(0) ;关闭 com 对象的报错
     scriptDemoInit()

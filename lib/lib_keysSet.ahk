@@ -1,4 +1,5 @@
-﻿;如果没有在set.ini设置按键的话，就按这里的默认设置执行
+﻿; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-04.
+;如果没有在set.ini设置按键的话，就按这里的默认设置执行
 keysInit() {
     global
     keyset := CLSets["Keys"].Clone()

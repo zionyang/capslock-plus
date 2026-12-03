@@ -1,4 +1,5 @@
-﻿#Include %A_ScriptDir%\lib\lib_jsEval.ahk
+﻿; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-04.
+#Include %A_ScriptDir%\lib\lib_jsEval.ahk
 
 ;if autoMatch=1, match mathematical expressions from inputStr
 ;if autoMatch=0, to identify inputStr as mathematical expressions

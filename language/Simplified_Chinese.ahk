@@ -1,4 +1,5 @@
-﻿language_Simplified_Chinese() {
+﻿; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-04.
+language_Simplified_Chinese() {
     global
 ; lib\lib_bindWins.ahk
 global lang_bw_noWIRini:="CapsLock+winsInfosRecorder.ini 不存在"

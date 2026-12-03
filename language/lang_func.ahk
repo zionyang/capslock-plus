@@ -1,3 +1,4 @@
+; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-04.
 getSystemLanguage(){
     languageCode_0436 := "Afrikaans"
     languageCode_041c := "Albanian"

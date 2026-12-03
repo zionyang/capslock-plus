@@ -1,3 +1,4 @@
+; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-02, 2026-12-04.
 ; 1. Include the .ahk file(s) containing custom key functions here,
 ;   or just put the functions here.
 ;   * A key function must start with "keyFunc_" (case insensitive)

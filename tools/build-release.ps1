@@ -16,6 +16,8 @@ param(
 
     [string]$CompilerVersion = '1.1.37.02a2',
 
+    [string]$RuntimeSourceArchive,
+
     [switch]$AllowDirty
 )
 
@@ -31,9 +33,11 @@ if ($LASTEXITCODE -ne 0) {
     throw 'Unable to inspect the Git worktree'
 }
 $sourceDirty = -not [string]::IsNullOrWhiteSpace(($status -join "`n"))
-if ($sourceDirty -and !$AllowDirty) {
+if ($sourceDirty -and (!$AllowDirty -or $RuntimeSourceArchive)) {
     throw 'Release builds require a clean worktree; commit or remove unrelated changes first'
 }
+$sourceCommit = & git -C $repoRoot rev-parse --verify HEAD
+if ($LASTEXITCODE -ne 0) { throw 'Unable to identify the source commit' }
 
 $outputPath = [IO.Path]::GetFullPath($OutputDirectory)
 [IO.Directory]::CreateDirectory($outputPath) | Out-Null
@@ -46,19 +50,24 @@ $userAhkFiles = & git -c core.quotepath=false -C $repoRoot ls-files -- userAHK
 if ($LASTEXITCODE -ne 0) {
     throw 'Unable to list embedded userAHK files'
 }
-$sourceFiles = @(& git -c core.quotepath=false -C $repoRoot ls-files --cached --others --exclude-standard -- . ':(exclude)userAHK')
+$inputFlags = if ($RuntimeSourceArchive) { '--cached' } else { '--cached', '--others', '--exclude-standard' }
+$sourceFiles = @(& git -c core.quotepath=false -C $repoRoot ls-files @inputFlags -- . ':(exclude)userAHK')
 if ($LASTEXITCODE -ne 0) {
     throw 'Unable to list build inputs'
 }
-# Include personal files referenced by local userAHK scripts in dirty builds.
+# A public package contains only tracked user scripts. Private builds can
+# also embed ignored personal includes, as before.
 $userDir = Join-Path $repoRoot 'userAHK'
-if (Test-Path -LiteralPath $userDir) {
+if ($RuntimeSourceArchive) {
+    $sourceFiles += $userAhkFiles
+} elseif (Test-Path -LiteralPath $userDir) {
     $sourceFiles += @(Get-ChildItem -LiteralPath $userDir -File -Recurse -Force | ForEach-Object {
         [IO.Path]::GetRelativePath($repoRoot, $_.FullName).Replace('\', '/')
     })
 }
 $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
-$stagePath = Join-Path $tempRoot ('CapsLockPlus-Eol-' + [guid]::NewGuid().ToString('N'))
+$buildTemp = Join-Path $tempRoot ('CapsLockPlus-Eol-' + [guid]::NewGuid().ToString('N'))
+$stagePath = Join-Path $buildTemp 'source'
 [IO.Directory]::CreateDirectory($stagePath) | Out-Null
 try {
     foreach ($relativePath in $sourceFiles) {
@@ -105,53 +114,57 @@ try {
     if ($compilerProcess.ExitCode -ne 0 -or !(Test-Path -LiteralPath $artifactPath -PathType Leaf)) {
         throw "Ahk2Exe failed ($($compilerProcess.ExitCode)) without producing $artifactPath"
     }
-} finally {
-    if ([IO.Path]::GetDirectoryName((Resolve-Path -LiteralPath $stagePath).Path) -eq $tempRoot.TrimEnd('\', '/')) {
-        Remove-Item -LiteralPath $stagePath -Recurse -Force
-    }
-}
-& (Join-Path $PSScriptRoot 'clear-version-padding.ps1') -Path $artifactPath
-$userAhkManifest = @($userAhk | Sort-Object path)
-$userAhkFingerprint = [Security.Cryptography.SHA256]::HashData(
-    [Text.Encoding]::UTF8.GetBytes(
-        (($userAhkManifest | ForEach-Object { "$($_.path):$($_.sha256)" }) -join "`n")
+    & (Join-Path $PSScriptRoot 'clear-version-padding.ps1') -Path $artifactPath
+    $userAhkManifest = @($userAhk | Sort-Object path)
+    $userAhkFingerprint = [Security.Cryptography.SHA256]::HashData(
+        [Text.Encoding]::UTF8.GetBytes(
+            (($userAhkManifest | ForEach-Object { "$($_.path):$($_.sha256)" }) -join "`n")
+        )
     )
-)
-$architecture = if ((Split-Path -Leaf $basePath) -match '32') { 'x86' } else { 'x64' }
+    $architecture = if ((Split-Path -Leaf $basePath) -match '32') { 'x86' } else { 'x64' }
 
-$manifest = [ordered]@{
-    schemaVersion = 1
-    name = $Name
-    programVersion = '3.3.0.0'
-    builtAtUtc = (Get-Date).ToUniversalTime().ToString('o')
-    source = [ordered]@{
-        commit = (& git -C $repoRoot rev-parse HEAD)
-        dirty = $sourceDirty
+    $manifest = [ordered]@{
+        schemaVersion = 1
+        name = $Name
+        programVersion = '3.3.0.0'
+        builtAtUtc = (Get-Date).ToUniversalTime().ToString('o')
+        source = [ordered]@{
+            commit = $sourceCommit
+            dirty = $sourceDirty
+        }
+        runtime = [ordered]@{
+            engine = 'AutoHotkey'
+            version = $InterpreterVersion
+            architecture = $architecture
+            compilerVersion = $CompilerVersion
+            compilerSha256 = (Get-FileHash -LiteralPath $compilerPath -Algorithm SHA256).Hash
+            baseSha256 = (Get-FileHash -LiteralPath $basePath -Algorithm SHA256).Hash
+        }
+        userAHK = [ordered]@{
+            embeddedAtBuildTime = $true
+            files = $userAhkManifest
+            fingerprintSha256 = [Convert]::ToHexString($userAhkFingerprint)
+        }
+        artifact = [ordered]@{
+            file = (Split-Path -Leaf $artifactPath)
+            size = (Get-Item -LiteralPath $artifactPath).Length
+            sha256 = (Get-FileHash -LiteralPath $artifactPath -Algorithm SHA256).Hash
+        }
     }
-    runtime = [ordered]@{
-        engine = 'AutoHotkey'
-        version = $InterpreterVersion
-        architecture = $architecture
-        compilerVersion = $CompilerVersion
-        compilerSha256 = (Get-FileHash -LiteralPath $compilerPath -Algorithm SHA256).Hash
-        baseSha256 = (Get-FileHash -LiteralPath $basePath -Algorithm SHA256).Hash
+
+    $manifestPath = Join-Path $outputPath 'build-manifest.json'
+    $manifestJson = $manifest | ConvertTo-Json -Depth 8
+    [IO.File]::WriteAllText($manifestPath, $manifestJson + "`n", [Text.UTF8Encoding]::new($false))
+
+    "Artifact: $artifactPath"
+    "SHA256: $($manifest.artifact.sha256)"
+    "Manifest: $manifestPath"
+    if ($RuntimeSourceArchive) {
+        & (Join-Path $PSScriptRoot 'write-release-package.ps1') -SourceDirectory $stagePath -BuildTemp $buildTemp `
+            -ArtifactPath $artifactPath -ManifestPath $manifestPath -RuntimeSourceArchive $RuntimeSourceArchive
     }
-    userAHK = [ordered]@{
-        embeddedAtBuildTime = $true
-        files = $userAhkManifest
-        fingerprintSha256 = [Convert]::ToHexString($userAhkFingerprint)
-    }
-    artifact = [ordered]@{
-        file = (Split-Path -Leaf $artifactPath)
-        size = (Get-Item -LiteralPath $artifactPath).Length
-        sha256 = (Get-FileHash -LiteralPath $artifactPath -Algorithm SHA256).Hash
+} finally {
+    if ([IO.Path]::GetDirectoryName((Resolve-Path -LiteralPath $buildTemp).Path) -eq $tempRoot.TrimEnd('\', '/')) {
+        Remove-Item -LiteralPath $buildTemp -Recurse -Force
     }
 }
-
-$manifestPath = Join-Path $outputPath 'build-manifest.json'
-$manifestJson = $manifest | ConvertTo-Json -Depth 8
-[IO.File]::WriteAllText($manifestPath, $manifestJson + "`n", [Text.UTF8Encoding]::new($false))
-
-"Artifact: $artifactPath"
-"SHA256: $($manifest.artifact.sha256)"
-"Manifest: $manifestPath"

@@ -100,7 +100,25 @@ AutoHotkey 与 Ahk2Exe 的版本和压缩包 SHA-256。
 构建使用 `tools/build-release.ps1`。正式构建要求已提交工作树干净，输出
 `dist/CapsLock+.exe` 与 `dist/build-manifest.json`。清单记录源码提交、构建时间、
 解释器和编译器哈希、EXE 的 SHA-256，以及构建时嵌入的 `userAHK` 文件哈希；
-`dist/` 不进入版本控制，CI 只上传构建产物，不发布 Release。
+`dist/` 不进入版本控制。对外分发使用同一脚本的 `-RuntimeSourceArchive` 参数，传入
+[AutoHotkey 2.0.22 固定提交的源码 ZIP](https://codeload.github.com/AutoHotkey/AutoHotkey/zip/634c49a7e9429ab976166ff5ca5ecaafc44adade)。
+脚本核对解释器和源码 ZIP 的 SHA-256，从实际编译目录生成 `CapsLockPlus-source.zip`。
+分发包包含 EXE、清单、项目 GPL、第三方声明、解释器许可和两份源码 ZIP。
+CI 运行 `tests/check-release-package.ps1` 核对归档后，只上传完整的分发 ZIP。
+
+要从分发包重建 EXE，解开 `CapsLockPlus-source.zip`，在源码根目录用
+Ahk2Exe 1.1.37.02a2 编译 `CapsLock+.ahk`。使用随清单记录的官方 AutoHotkey
+2.0.22 基底，保留源码的换行符。以 64 位和 PowerShell 7 为例：
+
+```powershell
+& $compiler /in 'CapsLock+.ahk' /out 'CapsLock+.exe' /base $autoHotkey64 /icon 'capslock+icon.ico' /compress 0 /silent verbose | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Ahk2Exe failed' }
+./tools/clear-version-padding.ps1 -Path './CapsLock+.exe'
+(Get-FileHash -LiteralPath './CapsLock+.exe').Hash
+```
+
+`$compiler` 和 `$autoHotkey64` 为本机工具的完整路径。将结果与分发包清单中的
+`artifact.sha256` 比对；解释器本身的编译方法见其源码包内的 `README.md`。
 
 构建完成后，CI 还会在独立测试桌面启动一次新 EXE。另一个检查把同一 EXE 放到
 临时目录，写入一个故意无效的外部 `userAHK/main.ahk` 再次启动；两次都应成功，

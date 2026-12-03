@@ -1,3 +1,4 @@
+# Modified by zionyang for the CapsLock+ v2 fork on 2026-12-03, 2026-12-04.
 # Auto detect text files and perform LF normalization
 * text=auto
 * text eol=crlf

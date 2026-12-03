@@ -2,11 +2,13 @@
 
 English | [简体中文](README_zh-CN.md)
 
+zionyang modified Junkai Chen's CapsLock+ for this fork under [GPLv2](LICENSE). This README was modified on 2026-11-27, 2026-12-02, 2026-12-03 and 2026-12-04. The fork replaced `capslock+icon.ico` on 2026-12-03. See the [third-party notices](THIRD-PARTY-NOTICES.md).
+
 CapsLock+ is a Windows keyboard utility. Hold CapsLock and press another key to move the cursor, select text, switch between clipboards or windows, or open Qbar to launch programs and search.
 
 ## AutoHotkey v2 migration status
 
-This branch runs on AutoHotkey v2. Desktop comparisons with the v1 version are still in progress. Both versions display `3.3.0.0`. The `legacy-v3.3.0.0` tag preserves the v1 source. Each automated v2 build includes a `build-manifest.json` with the source commit and the EXE checksum.
+This branch runs on AutoHotkey v2. Desktop comparisons with the v1 version are still in progress. Both versions display `3.3.0.0`. The `legacy-v3.3.0.0` tag preserves the v1 source. New automated builds ship the EXE with license notices, the project source used for compilation, and the AutoHotkey interpreter source. See `build-manifest.json` for the source commit and EXE checksum.
 
 - **Verified.** The source passed isolated checks with both 32-bit and 64-bit AutoHotkey 2.0.22. Desktop tests using the v2 source covered some hotkeys, clipboard operations, window switching and Qbar. The compiled EXE has been tested for startup and for reading existing INI settings and window bindings.
 - **Still under test.** Full desktop testing of the compiled EXE is pending. Open cases include the order in which saved bindings activate windows and Excel clipboard data that uses delayed rendering.

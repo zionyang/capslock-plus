@@ -1,4 +1,5 @@
-﻿initAll(checkStartup := false) {
+﻿; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-04.
+initAll(checkStartup := false) {
     global needInitQ
     loadingAnimation := !checkStartup && IniRead("CapsLock+settings.ini", "Global", "loadingAnimation", "1") != "0"
     if loadingAnimation
