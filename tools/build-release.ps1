@@ -25,8 +25,6 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path -LiteralPath (Split-Path -Parent $PSScriptRoot)).Path
 $compilerPath = (Resolve-Path -LiteralPath $Compiler).Path
 $basePath = (Resolve-Path -LiteralPath $Base).Path
-$entryPath = (Resolve-Path -LiteralPath (Join-Path $repoRoot 'CapsLock+.ahk')).Path
-$iconPath = (Resolve-Path -LiteralPath (Join-Path $repoRoot 'capslock+icon.ico')).Path
 
 $status = & git -C $repoRoot status --porcelain --untracked-files=all
 if ($LASTEXITCODE -ne 0) {
@@ -44,33 +42,72 @@ if (Test-Path -LiteralPath $artifactPath) {
     Remove-Item -LiteralPath $artifactPath -Force
 }
 
-$argumentLine = (
-    '/in "{0}" /out "{1}" /base "{2}" /icon "{3}" /compress 0 /silent verbose' -f
-    $entryPath, $artifactPath, $basePath, $iconPath
-)
-$compilerProcess = Start-Process -FilePath $compilerPath -ArgumentList $argumentLine `
-    -PassThru -WindowStyle Hidden
-if (!$compilerProcess.WaitForExit(120000)) {
-    $compilerProcess.Kill()
-    throw 'Ahk2Exe timed out after 120 seconds'
-}
-$deadline = [DateTime]::UtcNow.AddSeconds(30)
-while (!(Test-Path -LiteralPath $artifactPath -PathType Leaf) -and [DateTime]::UtcNow -lt $deadline) {
-    Start-Sleep -Milliseconds 100
-}
-if ($compilerProcess.ExitCode -ne 0 -or !(Test-Path -LiteralPath $artifactPath -PathType Leaf)) {
-    throw "Ahk2Exe failed ($($compilerProcess.ExitCode)) without producing $artifactPath"
-}
-
-$userAhkFiles = & git -C $repoRoot ls-files -- userAHK
+$userAhkFiles = & git -c core.quotepath=false -C $repoRoot ls-files -- userAHK
 if ($LASTEXITCODE -ne 0) {
     throw 'Unable to list embedded userAHK files'
 }
-$userAhk = foreach ($relativePath in $userAhkFiles) {
-    $fullPath = Join-Path $repoRoot $relativePath
-    [ordered]@{
-        path = $relativePath
-        sha256 = (Get-FileHash -LiteralPath $fullPath -Algorithm SHA256).Hash
+$sourceFiles = @(& git -c core.quotepath=false -C $repoRoot ls-files --cached --others --exclude-standard -- . ':(exclude)userAHK')
+if ($LASTEXITCODE -ne 0) {
+    throw 'Unable to list build inputs'
+}
+# Include personal files referenced by local userAHK scripts in dirty builds.
+$userDir = Join-Path $repoRoot 'userAHK'
+if (Test-Path -LiteralPath $userDir) {
+    $sourceFiles += @(Get-ChildItem -LiteralPath $userDir -File -Recurse -Force | ForEach-Object {
+        [IO.Path]::GetRelativePath($repoRoot, $_.FullName).Replace('\', '/')
+    })
+}
+$tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())
+$stagePath = Join-Path $tempRoot ('CapsLockPlus-Eol-' + [guid]::NewGuid().ToString('N'))
+[IO.Directory]::CreateDirectory($stagePath) | Out-Null
+try {
+    foreach ($relativePath in $sourceFiles) {
+        $from = Join-Path $repoRoot $relativePath
+        if (!(Test-Path -LiteralPath $from -PathType Leaf)) { continue }
+        $to = Join-Path $stagePath $relativePath
+        [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($to)) | Out-Null
+        if ($relativePath -notlike 'userAHK/*.ahk') {
+            [IO.File]::Copy($from, $to)
+            continue
+        }
+        # Detect BOM-marked encodings. Latin1 round-trips arbitrary BOM-less bytes.
+        $reader = [IO.StreamReader]::new($from, [Text.Encoding]::Latin1, $true)
+        try {
+            $content = $reader.ReadToEnd() -replace '(?<!\r)\n', "`r`n"
+            [IO.File]::WriteAllText($to, $content, $reader.CurrentEncoding)
+        } finally {
+            $reader.Dispose()
+        }
+    }
+
+    $userAhk = foreach ($relativePath in $userAhkFiles) {
+        [ordered]@{
+            path = $relativePath
+            sha256 = (Get-FileHash -LiteralPath (Join-Path $stagePath $relativePath) -Algorithm SHA256).Hash
+        }
+    }
+    $entryPath = Join-Path $stagePath 'CapsLock+.ahk'
+    $iconPath = Join-Path $stagePath 'capslock+icon.ico'
+    $argumentLine = (
+        '/in "{0}" /out "{1}" /base "{2}" /icon "{3}" /compress 0 /silent verbose' -f
+        $entryPath, $artifactPath, $basePath, $iconPath
+    )
+    $compilerProcess = Start-Process -FilePath $compilerPath -ArgumentList $argumentLine `
+        -WorkingDirectory $stagePath -PassThru -WindowStyle Hidden
+    if (!$compilerProcess.WaitForExit(120000)) {
+        $compilerProcess.Kill()
+        throw 'Ahk2Exe timed out after 120 seconds'
+    }
+    $deadline = [DateTime]::UtcNow.AddSeconds(30)
+    while (!(Test-Path -LiteralPath $artifactPath -PathType Leaf) -and [DateTime]::UtcNow -lt $deadline) {
+        Start-Sleep -Milliseconds 100
+    }
+    if ($compilerProcess.ExitCode -ne 0 -or !(Test-Path -LiteralPath $artifactPath -PathType Leaf)) {
+        throw "Ahk2Exe failed ($($compilerProcess.ExitCode)) without producing $artifactPath"
+    }
+} finally {
+    if ([IO.Path]::GetDirectoryName((Resolve-Path -LiteralPath $stagePath).Path) -eq $tempRoot.TrimEnd('\', '/')) {
+        Remove-Item -LiteralPath $stagePath -Recurse -Force
     }
 }
 $userAhkManifest = @($userAhk | Sort-Object path)
