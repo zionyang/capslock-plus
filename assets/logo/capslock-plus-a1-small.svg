@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="under-sm" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="50%" stop-color="#6EE7B7"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="rim-sm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#66AEC4"/>
+      <stop offset="55%" stop-color="#2F5B6B"/>
+      <stop offset="100%" stop-color="#1E464D"/>
+    </linearGradient>
+    <linearGradient id="bevel-top-sm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#43768C"/>
+      <stop offset="100%" stop-color="#284C5C"/>
+    </linearGradient>
+    <linearGradient id="bevel-left-sm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#234152"/>
+      <stop offset="100%" stop-color="#132630"/>
+    </linearGradient>
+    <linearGradient id="bevel-right-sm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#11222C"/>
+      <stop offset="100%" stop-color="#081117"/>
+    </linearGradient>
+    <linearGradient id="bevel-front-sm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#122531"/>
+      <stop offset="100%" stop-color="#060F14"/>
+    </linearGradient>
+    <linearGradient id="dish-sm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E3847"/>
+      <stop offset="45%" stop-color="#12232D"/>
+      <stop offset="100%" stop-color="#1F3B4A"/>
+    </linearGradient>
+    <radialGradient id="led-bloom-sm" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="clip-a1-sm">
+      <rect x="6" y="6" width="116" height="108" rx="10"/>
+    </clipPath>
+  </defs>
+
+  <!-- Crisp bottom emerald underglow seam (no blurry shadow for 16-24px sharpness) -->
+  <rect x="10" y="108" width="108" height="13" rx="6" fill="url(#under-sm)"/>
+
+  <!-- Expanded 1u keycap silhouette for maximum 16-24px tray presence -->
+  <g clip-path="url(#clip-a1-sm)">
+    <rect x="6" y="6" width="116" height="108" fill="#091319"/>
+    <polygon points="6,6 122,6 110,16 18,16" fill="url(#bevel-top-sm)"/>
+    <polygon points="6,6 18,16 18,90 6,114" fill="url(#bevel-left-sm)"/>
+    <polygon points="122,6 110,16 110,90 122,114" fill="url(#bevel-right-sm)"/>
+    <polygon points="18,90 110,90 122,114 6,114" fill="url(#bevel-front-sm)"/>
+    <line x1="19" y1="90.5" x2="109" y2="90.5" stroke="#5EA1B8" stroke-opacity="0.65" stroke-width="2"/>
+  </g>
+
+  <rect x="6" y="6" width="116" height="108" rx="10" fill="none" stroke="url(#rim-sm)" stroke-width="2.8"/>
+
+  <!-- Concave PBT dish -->
+  <rect x="17" y="15" width="94" height="76" rx="6" fill="url(#dish-sm)" stroke="#487C8F" stroke-width="1.8"/>
+
+  <!-- Subtle LED bloom -->
+  <ellipse cx="64" cy="76" rx="28" ry="12" fill="url(#led-bloom-sm)"/>
+
+  <!-- Optical small-size hollow arrow: crisp 6.2 stroke, wide open interior cavity -->
+  <path d="M64 23.5 L89 48 H76 V61.5 H52 V48 H39 Z"
+        fill="#0A171F" fill-opacity="0.35"
+        stroke="#FFFFFF" stroke-width="6.2" stroke-linejoin="round"/>
+
+  <!-- High-contrast luminous emerald LED bar -->
+  <rect x="44" y="71.5" width="40" height="10" rx="3" fill="#34D399"/>
+  <rect x="48" y="73.5" width="32" height="3" rx="1.5" fill="#D1FAE5" opacity="0.85"/>
+</svg>

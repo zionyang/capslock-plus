@@ -4,6 +4,7 @@
 
 
 *.ico binary
+*.png binary
 
 # Custom for Visual Studio
 *.cs     diff=csharp
