@@ -77,9 +77,7 @@ ydApi() {
     try {
         timestamp := DateDiff(A_NowUTC, 19700101000000, "Seconds")
         salt := CreateUUID()
-        length := StrLen(text)
-        signedText := length > 20 ? SubStr(text, 1, 10) . length . SubStr(text, -10) : text
-        sign := bcrypt.hash(appID . signedText . salt . timestamp . appKey, "SHA256")
+        sign := youdaoV3Sign(text, appID, salt, timestamp, appKey)
         sendStr := youdaoApiString . "&salt=" . salt . "&curtime=" . timestamp . "&sign=" . sign . "&q=" . UTF8encode(text)
         request := ComObject("Msxml2.XMLHTTP")
         request.Open("GET", sendStr, false)
@@ -94,6 +92,12 @@ ydApi() {
     catch Error
         result := lang_yd_errorNoResults
     showTranslationResult(result)
+}
+
+youdaoV3Sign(text, appID, salt, timestamp, appKey) {
+    length := StrLen(text)
+    signedText := length > 20 ? SubStr(text, 1, 10) . length . SubStr(text, -10) : text
+    return bcrypt.hash(appID . signedText . salt . timestamp . appKey, "SHA256")
 }
 
 formatYoudaoResponse(raw, source) {

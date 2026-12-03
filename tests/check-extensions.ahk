@@ -30,8 +30,25 @@ checkExtensionMigration() {
     check(bcrypt.hash("中文😀", "MD5") = "972d80f0bb04f9c49f75661a4aeb2df1", "MD5 UTF-8 known answer")
     check(bcrypt.hash("中文😀", "SHA256", "UTF-16") = "c147d9d65fee2e1d07d3343a4080c4c5e9ab65defcf6e7ef46d741cee178b866",
         "SHA256 UTF-16 known answer")
+    checkYoudaoSignatures()
     check(RegExMatch(CreateUUID(), "i)^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$"), "Translation UUID")
     checkTranslationWindow()
+}
+
+checkYoudaoSignatures() {
+    ; Expected lowercase digests checked against the previous v2 build and Python hashlib.
+    cases := [
+        ["", "d933365a0a1e2ebd91eb1c03791d22084e5f5e5da2b3514d8c20523d1dd9d79f"],
+        ["中文😀", "30442750ed5d2c81b14940219fe9a33ff2db1cae8aa2e7a337a809e0579c296a"],
+        ["12345678901234567890", "b8c17ad6fdbdf8ba7eb1acc5818203585884d3175636dd24a0039e06adc8fb75"],
+        ["123456789012345678901", "fc679817e24e0a1765ab53b52e71f894fcf6472c37dd3891266a091810832611"],
+        ["中文与 English 混排，带有标点和 😀 emoji。", "39f5d6b5a47c121ad1c63dbd945dc16103ddd20cd1d55593ee44897ce1e2554d"],
+        ["aaaaaaaaa😀bbbbbbbbbbbbbbb", "27740d1602af40c14415e544aefc64036e59124b401d74d59dac6b450c802046"]
+    ]
+    for pair in cases {
+        signature := youdaoV3Sign(pair[1], "sample-client", "5af8148d-860b-4acf-91c5-a24ac825045b", 1700000000, "fixture-only")
+        check(signature == pair[2], "Youdao v3 signature for fixture " A_Index)
+    }
 }
 
 checkJsReload() {
