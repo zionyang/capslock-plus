@@ -188,7 +188,7 @@ settingsSectionInit(section) {
 
 globalSettings(autostartLnk := "") {
     if autostartLnk = ""
-        autostartLnk := A_StartupCommon "\CapsLock+.lnk"
+        autostartLnk := A_StartupCommon "\Capslock++.lnk"
     if(CLsets["global"]["autostart"]) ;如果开启开机自启动
     {
         if FileExist(autostartLnk)
@@ -212,10 +212,10 @@ globalSettings(autostartLnk := "") {
 
 }
 
-; 支持ctrl+alt+Capslock启动capslock+
+; 支持ctrl+alt+Capslock启动 Capslock++
 setShortcutKey(startMenuLnk := "") {
     if startMenuLnk = ""
-        startMenuLnk := A_ProgramsCommon "\CapsLock+.lnk"
+        startMenuLnk := A_ProgramsCommon "\Capslock++.lnk"
     if FileExist(startMenuLnk)
     {
         FileGetShortcut(startMenuLnk, &lnkTarget)

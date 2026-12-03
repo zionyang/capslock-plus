@@ -9,7 +9,7 @@
 ; 1. There is a key function `keyFunc_example2` in demo.ahk.
 ; 2. Add below setting under the [Keys] section in `CapsLock+settings.ini`:
 ;   caps_f7=keyFunc_example2
-; 3. Save, reload Capslock+ (CapsLock+F5)
+; 3. Save, reload Capslock++ (CapsLock+F5)
 ; 4. Press `CapsLock+F7` to invoke the function
 
 #Include %A_ScriptDir%\userAHK\demo.ahk

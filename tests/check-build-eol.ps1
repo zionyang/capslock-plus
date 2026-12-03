@@ -20,10 +20,11 @@ try {
     Copy-Item -LiteralPath (Join-Path $repoRoot 'tools/clear-version-padding.ps1') -Destination $normalizer
 
     # FileInstall embeds the input verbatim, so the EXE can report what Ahk2Exe actually read.
-    [IO.File]::WriteAllText((Join-Path $source 'CapsLock+.ahk'), @'
+    [IO.File]::WriteAllText((Join-Path $source 'Capslock++.ahk'), @'
 #Requires AutoHotkey v2.0
 #NoTrayIcon
-;@Ahk2Exe-SetDescription CapsLock+ padding test
+;@Ahk2Exe-SetDescription Capslock++ padding test
+;@Ahk2Exe-SetVersion 1.2.3
 #Include %A_ScriptDir%\userAHK\translate.ahk
 try {
     FileInstall("userAHK\translate.ahk", A_Args[1], 1)
@@ -45,8 +46,9 @@ ExitApp(0)
         $out = Join-Path $testRoot $style
         & $build -Compiler $Compiler -Base $Base -OutputDirectory $out -AllowDirty | Out-Host
         $manifest = Get-Content -LiteralPath (Join-Path $out 'build-manifest.json') -Raw | ConvertFrom-Json
+        if ($manifest.programVersion -cne '1.2.3') { throw "$style manifest lost the compiled product version" }
         $record = @($manifest.userAHK.files | Where-Object path -CEQ 'userAHK/translate.ahk')
-        $exe = Join-Path $out 'CapsLock+.exe'
+        $exe = Join-Path $out 'Capslock++.exe'
         $exeHash = (Get-FileHash -LiteralPath $exe).Hash
         if ($exeHash -cne $manifest.artifact.sha256) { throw "$style manifest does not match the final EXE" }
         if ($firstExeHash -and $firstExeHash -cne $exeHash) { throw 'LF and CRLF builds produced different EXEs' }
@@ -65,7 +67,7 @@ ExitApp(0)
         [IO.File]::WriteAllBytes($probePath, $probe)
         & $normalizer -Path $probePath
         if ((Get-FileHash -LiteralPath $probePath).Hash -cne $exeHash) { throw 'Padding probe did not reproduce the final EXE' }
-        if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileDescription -cne 'CapsLock+ padding test') {
+        if ([Diagnostics.FileVersionInfo]::GetVersionInfo($exe).FileDescription -cne 'Capslock++ padding test') {
             throw 'Version resource lost its FileDescription'
         }
 

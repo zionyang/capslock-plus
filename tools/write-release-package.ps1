@@ -39,8 +39,8 @@ Copy-Item -LiteralPath $ArtifactPath, $ManifestPath -Destination $package
 foreach ($noticeFile in 'LICENSE', 'THIRD-PARTY-NOTICES.md') {
     Copy-Item -LiteralPath (Join-Path $SourceDirectory $noticeFile) -Destination $package
 }
-[IO.Compression.ZipFile]::CreateFromDirectory($SourceDirectory, (Join-Path $package 'CapsLockPlus-source.zip'))
-$name = "CapsLockPlus-AutoHotkey-v2-$($manifest.source.commit).zip"
+[IO.Compression.ZipFile]::CreateFromDirectory($SourceDirectory, (Join-Path $package 'Capslock++-source.zip'))
+$name = "Capslock++-v$($manifest.programVersion)-$($manifest.source.commit).zip"
 $destination = Join-Path (Split-Path -Parent $ManifestPath) $name
 $temporary = Join-Path (Split-Path -Parent $ManifestPath) ([guid]::NewGuid().ToString('N') + '.tmp')
 try {

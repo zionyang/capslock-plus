@@ -1,10 +1,10 @@
-# CapsLock+ 迁移到 AutoHotkey v2
+# Capslock++ 的 AutoHotkey v2 迁移记录
 
 本规范已确认。阶段 0 至 7 均有本地提交，阶段 7 已完成部分真实桌面对照，必验项尚未全部通过。AutoHotkey 2.0.22 的 32 位和 64 位隔离检查已通过。当前证据见验收状态表，剩余实机操作见集中验收单。
 
 ## 目标和范围
 
-在 Windows 上用 AutoHotkey v2 解释器直接运行 `CapsLock+.ahk`。以 CapsLock+ 内部版本 `3.3.0.0` 在同一环境中的可观察行为为准，优先在用户当前 Windows 环境验收。入口声明 `#Requires AutoHotkey v2.0`。现有快捷键、INI、窗口绑定记录和自定义函数名称是兼容重点。GUI 保留操作方式、焦点和结果，允许原生控件的外观差异。
+在 Windows 上用 AutoHotkey v2 解释器直接运行 `Capslock++.ahk`。以 CapsLock+ 内部版本 `3.3.0.0` 在同一环境中的可观察行为为准，优先在用户当前 Windows 环境验收。入口声明 `#Requires AutoHotkey v2.0`。现有快捷键、INI、窗口绑定记录和自定义函数名称是兼容重点。GUI 保留操作方式、焦点和结果，允许原生控件的外观差异。
 
 个人定制排在迁移验收之后。跨平台、界面重做、安装器、自动更新、新运行时依赖和无关重构均在本次范围之外。遇到原有缺陷时记录复现条件，仅在阻塞迁移时处理，并注明行为变化。
 
@@ -98,23 +98,23 @@ AutoHotkey 2.0.22 上运行。`tests/check-source-safety.ps1` 拒绝旧有道免
 AutoHotkey 与 Ahk2Exe 的版本和压缩包 SHA-256。
 
 构建使用 `tools/build-release.ps1`。正式构建要求已提交工作树干净，输出
-`dist/CapsLock+.exe` 与 `dist/build-manifest.json`。清单记录源码提交、构建时间、
+`dist/Capslock++.exe` 与 `dist/build-manifest.json`。清单记录源码提交、构建时间、
 解释器和编译器哈希、EXE 的 SHA-256，以及构建时嵌入的 `userAHK` 文件哈希；
 `dist/` 不进入版本控制。对外分发使用同一脚本的 `-RuntimeSourceArchive` 参数，传入
 [AutoHotkey 2.0.22 固定提交的源码 ZIP](https://codeload.github.com/AutoHotkey/AutoHotkey/zip/634c49a7e9429ab976166ff5ca5ecaafc44adade)。
-脚本核对解释器和源码 ZIP 的 SHA-256，从实际编译目录生成 `CapsLockPlus-source.zip`。
-分发包包含 EXE、清单、项目 GPL、第三方声明、解释器许可和两份源码 ZIP。
+脚本核对解释器和源码 ZIP 的 SHA-256，从实际编译目录生成 `Capslock++-source.zip`。
+分发包以产品名、产品版本和源码提交命名，例如 `Capslock++-v0.1.0-<commit>.zip`。包中包含 EXE、清单、项目 GPL、第三方声明、解释器许可和两份源码 ZIP。
 CI 运行 `tests/check-release-package.ps1` 核对归档后，只上传完整的分发 ZIP。
 
-要从分发包重建 EXE，解开 `CapsLockPlus-source.zip`，在源码根目录用
-Ahk2Exe 1.1.37.02a2 编译 `CapsLock+.ahk`。使用随清单记录的官方 AutoHotkey
+要从分发包重建 EXE，解开 `Capslock++-source.zip`，在源码根目录用
+Ahk2Exe 1.1.37.02a2 编译 `Capslock++.ahk`。使用随清单记录的官方 AutoHotkey
 2.0.22 基底，保留源码的换行符。以 64 位和 PowerShell 7 为例：
 
 ```powershell
-& $compiler /in 'CapsLock+.ahk' /out 'CapsLock+.exe' /base $autoHotkey64 /icon 'capslock+icon.ico' /compress 0 /silent verbose | Out-Null
+& $compiler /in 'Capslock++.ahk' /out 'Capslock++.exe' /base $autoHotkey64 /icon 'capslock+icon.ico' /compress 0 /silent verbose | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Ahk2Exe failed' }
-./tools/clear-version-padding.ps1 -Path './CapsLock+.exe'
-(Get-FileHash -LiteralPath './CapsLock+.exe').Hash
+./tools/clear-version-padding.ps1 -Path './Capslock++.exe'
+(Get-FileHash -LiteralPath './Capslock++.exe').Hash
 ```
 
 `$compiler` 和 `$autoHotkey64` 为本机工具的完整路径。将结果与分发包清单中的

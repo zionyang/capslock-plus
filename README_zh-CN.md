@@ -1,14 +1,14 @@
-# CapsLock+
+# Capslock++
 
 [English](readme.md) | 简体中文
 
-本分支由 zionyang 基于 Junkai Chen 的 CapsLock+ 修改，沿用 [GPLv2](LICENSE)。本说明修改于 2026-11-27、12-02、12-03、12-04。2026-12-03 更换了 `capslock+icon.ico`。第三方代码的来源见[许可说明](THIRD-PARTY-NOTICES.md)。
+Capslock++ 是 zionyang 基于 Junkai Chen 的 CapsLock+ 开发的 Windows 键盘工具，沿用 [GPLv2](LICENSE)。本说明修改于 2026-11-27、12-02、12-03、12-04。2026-12-03 更换了 `capslock+icon.ico`。第三方代码的来源见[许可说明](THIRD-PARTY-NOTICES.md)。
 
-CapsLock+ 是 Windows 键盘工具。按住 CapsLock，再配合其他键，可以移动光标、选取文字、切换剪贴板和窗口，也可以用 Qbar 启动程序或搜索。
+按住 CapsLock，再配合其他键，可以移动光标、选取文字、切换剪贴板和窗口，也可以用 Qbar 启动程序或搜索。
 
 ## AutoHotkey v2 迁移状态
 
-本分支已将 CapsLock+ 从 AutoHotkey v1 迁移到 v2，目前仍在核对它在实际应用中与旧版的行为差异。两个版本都显示 `3.3.0.0`。旧版源码保存在 `legacy-v3.3.0.0` 标签。新的自动构建包随 EXE 附带许可证、本次编译使用的项目源码和 AutoHotkey 解释器源码。`build-manifest.json` 记录了源码提交和 EXE 校验值。
+Capslock++ 从 `0.1.0` 开始独立编号，使用 AutoHotkey v2。原版 CapsLock+ 的版本号是 `3.3.0.0`，使用 AutoHotkey v1。目前仍在核对两版在实际应用中的行为差异。旧版源码保存在 `legacy-v3.3.0.0` 标签。自动构建包随 `Capslock++.exe` 附带许可证、本次编译使用的项目源码和 AutoHotkey 解释器源码。`build-manifest.json` 记录了源码提交和 EXE 校验值。
 
 - **已验证**　源码通过了 AutoHotkey 2.0.22 的 32 位和 64 位隔离检查。部分快捷键、剪贴板、窗口切换和 Qbar 操作已用 v2 源码在 Windows 桌面实测。编译版已验证能启动并读取旧 INI 和窗口绑定记录。
 - **仍待验证**　最终 EXE 尚待逐项桌面测试。旧窗口绑定在实际使用中的切换顺序、Excel 延迟生成的剪贴板内容也在待验清单中。
@@ -19,12 +19,12 @@ CapsLock+ 是 Windows 键盘工具。按住 CapsLock，再配合其他键，可�
 2. 如果在 `userAHK/` 中写过 v1 函数，将函数改为 v2 语法并注册。运行源码时，重载即可应用修改。使用单文件 EXE 时，需要重新编译才能纳入改动。
 3. 试用前先退出旧版，以免两个实例争用全局热键。需要回退时，退出 v2，再启动备份的旧版。
 
-配置兼容性和覆盖安装步骤见[用户迁移指南](docs/ahk-v2-user-migration.md)。各项实测结果见[迁移与验收记录](docs/ahk-v2-migration.md)。
+配置兼容性和升级步骤见[用户迁移指南](docs/ahk-v2-user-migration.md)。各项实测结果见[迁移与验收记录](docs/ahk-v2-migration.md)。
 
 ## 运行源码
 
 1. 在 Windows 上安装 [AutoHotkey v2](https://www.autohotkey.com/)。
-2. 下载或检出本分支的完整源码，用 v2 解释器运行 `CapsLock+.ahk`。正常启动需要管理员权限。
+2. 下载或检出本分支的完整源码，用 v2 解释器运行 `Capslock++.ahk`。正常启动需要管理员权限。
 3. 首次启动会在脚本目录生成配置文件。`CapsLock+settingsDemo.ini` 是只读示例，个人设置写入 `CapsLock+settings.ini`。
 
 ## 自定义热键
@@ -73,7 +73,7 @@ keyFunc_listary() {
 
 ## 源码导航
 
-程序入口是 [CapsLock+.ahk](CapsLock+.ahk)。修改内置功能时，可以从下列文件入手。
+程序入口是 [Capslock++.ahk](Capslock++.ahk)。修改内置功能时，可以从下列文件入手。
 
 | 功能 | 位置 |
 | --- | --- |

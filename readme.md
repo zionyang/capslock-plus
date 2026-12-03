@@ -1,14 +1,14 @@
-# CapsLock+
+# Capslock++
 
 English | [简体中文](README_zh-CN.md)
 
-zionyang modified Junkai Chen's CapsLock+ for this fork under [GPLv2](LICENSE). This README was modified on 2026-11-27, 2026-12-02, 2026-12-03 and 2026-12-04. The fork replaced `capslock+icon.ico` on 2026-12-03. See the [third-party notices](THIRD-PARTY-NOTICES.md).
+Capslock++ is a Windows keyboard utility forked from Junkai Chen's CapsLock+ and maintained by zionyang under [GPLv2](LICENSE). This README was modified on 2026-11-27, 2026-12-02, 2026-12-03 and 2026-12-04. The fork replaced `capslock+icon.ico` on 2026-12-03. See the [third-party notices](THIRD-PARTY-NOTICES.md).
 
-CapsLock+ is a Windows keyboard utility. Hold CapsLock and press another key to move the cursor, select text, switch between clipboards or windows, or open Qbar to launch programs and search.
+Hold CapsLock and press another key to move the cursor, select text, switch between clipboards or windows, or open Qbar to launch programs and search.
 
 ## AutoHotkey v2 migration status
 
-This branch runs on AutoHotkey v2. Desktop comparisons with the v1 version are still in progress. Both versions display `3.3.0.0`. The `legacy-v3.3.0.0` tag preserves the v1 source. New automated builds ship the EXE with license notices, the project source used for compilation, and the AutoHotkey interpreter source. See `build-manifest.json` for the source commit and EXE checksum.
+Capslock++ starts its own version series at `0.1.0` and runs on AutoHotkey v2. The original CapsLock+ `3.3.0.0` uses AutoHotkey v1. Desktop comparisons are still in progress. The `legacy-v3.3.0.0` tag preserves the v1 source. New automated builds ship `Capslock++.exe` with license notices, the project source used for compilation, and the AutoHotkey interpreter source. See `build-manifest.json` for the source commit and EXE checksum.
 
 - **Verified.** The source passed isolated checks with both 32-bit and 64-bit AutoHotkey 2.0.22. Desktop tests using the v2 source covered some hotkeys, clipboard operations, window switching and Qbar. The compiled EXE has been tested for startup and for reading existing INI settings and window bindings.
 - **Still under test.** Full desktop testing of the compiled EXE is pending. Open cases include the order in which saved bindings activate windows and Excel clipboard data that uses delayed rendering.
@@ -24,8 +24,8 @@ The [user migration guide](docs/ahk-v2-user-migration.md) covers configuration c
 ## Running from source
 
 1. Install [AutoHotkey v2](https://www.autohotkey.com/) on Windows.
-2. Download or check out the full source tree from this branch and run `CapsLock+.ahk` with the v2 interpreter. Normal startup requires administrator privileges.
-3. On first run, CapsLock+ creates the configuration files beside the script. Use `CapsLock+settingsDemo.ini` as a read-only reference and put your changes in `CapsLock+settings.ini`.
+2. Download or check out the full source tree from this branch and run `Capslock++.ahk` with the v2 interpreter. Normal startup requires administrator privileges.
+3. On first run, Capslock++ creates the configuration files beside the script. Use `CapsLock+settingsDemo.ini` as a read-only reference and put your changes in `CapsLock+settings.ini`.
 
 ## Custom hotkeys
 
@@ -73,7 +73,7 @@ Put the function in `userAHK/main.ahk` and add `registerKeyFunctions(keyFunc_lis
 
 ## Source layout
 
-The entry point is [CapsLock+.ahk](CapsLock+.ahk). To change a built-in feature, start with the corresponding files below.
+The entry point is [Capslock++.ahk](Capslock++.ahk). To change a built-in feature, start with the corresponding files below.
 
 | Feature | Location |
 | --- | --- |

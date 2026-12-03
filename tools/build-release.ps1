@@ -10,7 +10,7 @@ param(
 
     [string]$OutputDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'dist'),
 
-    [string]$Name = 'CapsLock+',
+    [string]$Name = 'Capslock++',
 
     [string]$InterpreterVersion = '2.0.22',
 
@@ -95,7 +95,7 @@ try {
             sha256 = (Get-FileHash -LiteralPath (Join-Path $stagePath $relativePath) -Algorithm SHA256).Hash
         }
     }
-    $entryPath = Join-Path $stagePath 'CapsLock+.ahk'
+    $entryPath = Join-Path $stagePath 'Capslock++.ahk'
     $iconPath = Join-Path $stagePath 'capslock+icon.ico'
     $argumentLine = (
         '/in "{0}" /out "{1}" /base "{2}" /icon "{3}" /compress 0 /silent verbose' -f
@@ -126,7 +126,7 @@ try {
     $manifest = [ordered]@{
         schemaVersion = 1
         name = $Name
-        programVersion = '3.3.0.0'
+        programVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($artifactPath).ProductVersion
         builtAtUtc = (Get-Date).ToUniversalTime().ToString('o')
         source = [ordered]@{
             commit = $sourceCommit

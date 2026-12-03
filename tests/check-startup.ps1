@@ -13,7 +13,7 @@ if ($Compiled -and $MigrationChecks) {
 $entry = if ($Compiled) {
     ''
 } else {
-    (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../CapsLock+.ahk')).Path
+    (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../Capslock++.ahk')).Path
 }
 $checks = if ($MigrationChecks) {
     Join-Path $PSScriptRoot 'check-migration.ahk'

@@ -44,6 +44,7 @@ checkQbarMigration() {
         check(qbarMigrationSubmitted, "Qbar submit dispatches the developer callback")
         check(!DllCall("IsWindowVisible", "Ptr", GuiHwnd), "Qbar hides on submit")
 
+        checkQbarAbout()
         checkQbarLocalSubmit(file)
 
         showQbar("")
@@ -84,6 +85,27 @@ checkQbarMigration() {
 
 qbarMigrationSubmit() {
     global qbarMigrationSubmitted := true
+}
+
+checkQbarAbout() {
+    title := "", body := ""
+    readDialog() {
+        dialog := WinExist("ahk_class #32770 ahk_pid " DllCall("GetCurrentProcessId"))
+        if dialog {
+            title := WinGetTitle(dialog)
+            body := WinGetText(dialog)
+            ControlClick("Button1", dialog)
+        }
+    }
+
+    showQbar("")
+    SetTimer(closeWhenUnfocus, 0)
+    qbarSetInput("cl about")
+    SetTimer(readDialog, 50)
+    try submitQbar()
+    finally SetTimer(readDialog, 0)
+    check(title == "Capslock++ " productVersion && title == A_IconTip, "About and tray show the product version")
+    check(InStr(body, "Junkai Chen") && InStr(body, "zionyang"), "About identifies the original author and fork maintainer")
 }
 
 checkQbarLocalSubmit(file) {

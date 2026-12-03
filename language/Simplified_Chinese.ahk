@@ -59,7 +59,7 @@ global lang_settingsDemoFileContent_2:=""
 lang_settingsDemoFileContent_1 := "
 (
 ;------------ Encoding: UTF-16 ------------
-; # CapsLock+ 设置样本
+; # Capslock++ 设置样本
 ; - ******请务必阅读以下说明：******
 
 ; - **这里的设置是只读的，仅作说明参考，不要修改这里的设置（修改了也无效），需要自定义设置请在 CapsLock+settings.ini 中的对应段名中作添加修改
@@ -83,9 +83,9 @@ autostart=0
 ;- capslox（默认）  Capslock+ 3.0 之后的布局
 default_hotkey_scheme=capslox
 
-;需要加载的 JavaScript 文件，以逗号分隔，文件应放在与 Capslock+ 程序同文件夹下的 loadScript 文件夹。
-;Capslock+ 将会按照顺序加载，加载完后 +Tab 可以使用里面的函数
-;在本设置不为空时，启动 Capslock+ 时将自动创建 loadScript 文件夹，以及位于文件夹中的 debug.html 和 scriptDemo.js 文件
+;需要加载的 JavaScript 文件，以逗号分隔，文件应放在与 Capslock++ 程序同文件夹下的 loadScript 文件夹。
+;Capslock++ 将会按照顺序加载，加载完后 +Tab 可以使用里面的函数
+;在本设置不为空时，启动 Capslock++ 时将自动创建 loadScript 文件夹，以及位于文件夹中的 debug.html 和 scriptDemo.js 文件
 loadScript=myScript1.js,myScript2.js, myScript3.js , myScript4.js
 
 ;按下 Capslock+LAlt 键时，临时改变鼠标速度，范围是1~20。不设置的话默认3
@@ -107,7 +107,7 @@ loadingAnimation=1
 
 ; - default为不输入任何指令时将使用的搜索
 
-; - 键名可以自定义，如果下列例子中键名对应的键值没有被修改，Capslock+将保留相应的搜索指令
+; - 键名可以自定义，如果下列例子中键名对应的键值没有被修改，Capslock++ 将保留相应的搜索指令
 
 ; - 每个网站的搜索链接（这里的键值）都不一样，可以尝试这样获取（不保证准确）：
 ;    1. 打开需要获取搜索链接的网站
@@ -451,7 +451,7 @@ caps_space=keyFunc_enter
 ;Capslock+RAlt -> 无
 caps_right_alt=keyFunc_doNothing
 
-;打开 Capslock+ 首页
+;打开原版 CapsLock+ 文档
 caps_f1=keyFunc_openCpasDocs
 
 ;Math Board
@@ -463,7 +463,7 @@ caps_f3=keyFunc_translate
 ;窗口透明
 caps_f4=keyFunc_winTransparent
 
-;重载 Capslock+
+;重载 Capslock++
 caps_f5=keyFunc_reload
 
 ;窗口置顶

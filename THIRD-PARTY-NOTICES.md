@@ -1,6 +1,6 @@
 # Third-party notices
 
-CapsLock+ by Junkai Chen and this AutoHotkey v2 fork by zionyang are distributed under the [GNU General Public License, version 2](LICENSE). The fork replaced the original icon on 2026-12-03.
+CapsLock+ by Junkai Chen and Capslock++, the AutoHotkey v2 fork by zionyang, are distributed under the [GNU General Public License, version 2](LICENSE). The fork replaced the original icon on 2026-12-03.
 
 ## Hash implementation
 

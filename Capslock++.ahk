@@ -1,9 +1,16 @@
-; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-02, 2026-12-04.
+; Modified by zionyang for Capslock++ on 2026-11-27, 2026-12-02, 2026-12-04.
 #Requires AutoHotkey v2.0
 #SingleInstance Force
 #NoTrayIcon
 #Warn VarUnset, StdOut
 #Warn Unreachable, StdOut
+
+productVersion := "0.1.0"
+;@Ahk2Exe-SetVersion %A_PriorLine~^[^"]+"([^"]+)".*$~$1%
+;@Ahk2Exe-SetProductName Capslock++
+;@Ahk2Exe-SetDescription Capslock++
+;@Ahk2Exe-SetOrigFilename Capslock++.exe
+A_IconTip := "Capslock++ " productVersion
 
 SetWorkingDir(A_ScriptDir)
 Suspend(true)
@@ -76,7 +83,6 @@ ProcessSetPriority("High")
 
 A_IconHidden := false
 
-CLversion := "Version: 3.3.0.0 | 2023-10-22`n`nCopyright Junkai Chen"
 initAll()
 OnClipboardChange(clipboardChanged)
 OnExit(restoreSystemClipboard)
@@ -120,7 +126,7 @@ Capslock:: {
     global
     ;ctrlZ:     Capslock+Z undo / redo flag
     ;Capslock:  Capslock 键状态标记，按下是1，松开是0
-    ;Capslock2: 是否使用过 Capslock+ 功能标记，使用过会清除这个变量
+    ;Capslock2: 是否使用过 Capslock++ 功能标记，使用过会清除这个变量
     ctrlZ:=CapsLock2:=CapsLock:=1
 
     SetTimer(setCapsLock2, -300) ; 300ms 犹豫操作时间
@@ -128,7 +134,7 @@ Capslock:: {
     SetTimer(changeMouseSpeed, 50) ;暂时修改鼠标速度
 
     KeyWait("Capslock")
-    CapsLock:="" ;Capslock最优先置空，来关闭 Capslock+ 功能的触发
+    CapsLock:="" ;Capslock最优先置空，来关闭 Capslock++ 功能的触发
     if CapsLock2
     {
         if keyset["press_caps"]
@@ -154,7 +160,7 @@ Capslock:: {
 <!Capslock::
 #Capslock:: {
     global
-    ; 按下lalt+Capslock或win+Capslock时，同样启动 Capslock+ 功能
+    ; 按下lalt+Capslock或win+Capslock时，同样启动 Capslock++ 功能
     CapsLock:=1
     KeyWait("Capslock")
     CapsLock:=""

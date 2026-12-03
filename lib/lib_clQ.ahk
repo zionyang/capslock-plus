@@ -1525,7 +1525,7 @@ submitQbar(ctrlDn := false) {
             {
                 if(paramStr="version"||paramStr="about")
                 {
-                    MsgBox(CLversion, , 0x40000)
+                    MsgBox("CapsLock+ © Junkai Chen`nCapslock++ · zionyang", A_IconTip, 0x40000)
                     return
                 }
 

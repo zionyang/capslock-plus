@@ -10,19 +10,25 @@ function Get-EntryHash($entry) {
 
 $package = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Path))
 try {
-    $required = 'CapsLock+.exe', 'build-manifest.json', 'LICENSE', 'THIRD-PARTY-NOTICES.md',
-        'AutoHotkey-LICENSE.txt', 'CapsLockPlus-source.zip', 'AutoHotkey-2.0.22-source.zip'
+    $required = 'Capslock++.exe', 'build-manifest.json', 'LICENSE', 'THIRD-PARTY-NOTICES.md',
+        'AutoHotkey-LICENSE.txt', 'Capslock++-source.zip', 'AutoHotkey-2.0.22-source.zip'
     if (Compare-Object $required $package.Entries.FullName -CaseSensitive) { throw 'Incorrect distribution contents' }
     $reader = [IO.StreamReader]::new($package.GetEntry('build-manifest.json').Open())
     try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+    if ($manifest.name -cne 'Capslock++' -or $manifest.artifact.file -cne 'Capslock++.exe' -or
+        $manifest.programVersion -notmatch '^\d+\.\d+\.\d+$') {
+        throw 'Incorrect product name, version or executable in the manifest'
+    }
+    $expectedName = "Capslock++-v$($manifest.programVersion)-$($manifest.source.commit).zip"
+    if ((Split-Path -Leaf $Path) -cne $expectedName) { throw 'Incorrect distribution filename' }
     $commit = git -C $repo rev-parse --verify HEAD
     if ($LASTEXITCODE -ne 0 -or $manifest.source.dirty -or $manifest.source.commit -cne $commit) {
         throw 'Manifest does not identify the expected clean revision'
     }
-    if ((Get-EntryHash $package.GetEntry('CapsLock+.exe')) -ne $manifest.artifact.sha256) {
+    if ((Get-EntryHash $package.GetEntry('Capslock++.exe')) -ne $manifest.artifact.sha256) {
         throw 'Packaged executable does not match the manifest'
     }
-    $source = [IO.Compression.ZipArchive]::new($package.GetEntry('CapsLockPlus-source.zip').Open())
+    $source = [IO.Compression.ZipArchive]::new($package.GetEntry('Capslock++-source.zip').Open())
     try {
         $paths = @(git -c core.quotepath=false -C $repo ls-tree --name-only -r $commit)
         if ($LASTEXITCODE -ne 0 -or (Compare-Object $paths $source.Entries.FullName -CaseSensitive)) {

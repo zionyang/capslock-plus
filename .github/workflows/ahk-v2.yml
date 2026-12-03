@@ -99,25 +99,30 @@ jobs:
           ./tools/build-release.ps1 -Compiler $env:AHK_COMPILER -Base $env:AHK_BASE -OutputDirectory dist -RuntimeSourceArchive $sourceArchive
       - name: Check compiled startup
         shell: pwsh
-        run: ./tests/check-startup.ps1 -Interpreter ./dist/CapsLock+.exe -Compiled
+        run: ./tests/check-startup.ps1 -Interpreter ./dist/Capslock++.exe -Compiled
       - name: Verify compiled userAHK boundary
         shell: pwsh
         run: |
           $runtime = Join-Path $env:RUNNER_TEMP 'compiled-userahk-boundary'
           New-Item -ItemType Directory -Path (Join-Path $runtime 'userAHK') -Force | Out-Null
-          Copy-Item -LiteralPath ./dist/CapsLock+.exe -Destination (Join-Path $runtime 'CapsLock+.exe')
+          Copy-Item -LiteralPath ./dist/Capslock++.exe -Destination (Join-Path $runtime 'Capslock++.exe')
           [IO.File]::WriteAllText(
             (Join-Path $runtime 'userAHK/main.ahk'),
             '#NoEnv`nMsgBox, This invalid v1 file must not be loaded by the compiled EXE.',
             [Text.UTF8Encoding]::new($false)
           )
-          ./tests/check-startup.ps1 -Interpreter (Join-Path $runtime 'CapsLock+.exe') -Compiled
+          ./tests/check-startup.ps1 -Interpreter (Join-Path $runtime 'Capslock++.exe') -Compiled
       - name: Verify the downloadable archive
+        id: package
         shell: pwsh
-        run: ./tests/check-release-package.ps1 -Path ./dist/CapsLockPlus-AutoHotkey-v2-${{ github.event.pull_request.head.sha || github.sha }}.zip
+        run: |
+          $manifest = Get-Content -Raw ./dist/build-manifest.json | ConvertFrom-Json
+          $archive = "dist/Capslock++-v$($manifest.programVersion)-$($manifest.source.commit).zip"
+          ./tests/check-release-package.ps1 -Path $archive
+          "archive=$archive" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v7
         with:
-          path: dist/CapsLockPlus-AutoHotkey-v2-${{ github.event.pull_request.head.sha || github.sha }}.zip
+          path: ${{ steps.package.outputs.archive }}
           archive: false
           if-no-files-found: error
           retention-days: 14
