@@ -39,11 +39,11 @@ To add your own action, define a v2 function with a `keyFunc_` prefix in `userAH
 
 ### Example custom keymap
 
-These two maps show one user's CapsLock and CapsLock + left Alt layers. The labels are in Chinese. Click either image to see it at full size.
+These two maps show one user's CapsLock and CapsLock + left Alt layers. Click either image to see it at full size.
 
-[![Custom keymap for the CapsLock layer](assets/keymaps/custom-capslock.png)](assets/keymaps/custom-capslock.png)
+[![Custom keymap for the CapsLock layer](assets/keymaps/custom-capslock-en.png)](assets/keymaps/custom-capslock-en.png)
 
-[![Custom keymap for the CapsLock + left Alt layer](assets/keymaps/custom-capslock-left-alt.png)](assets/keymaps/custom-capslock-left-alt.png)
+[![Custom keymap for the CapsLock + left Alt layer](assets/keymaps/custom-capslock-left-alt-en.png)](assets/keymaps/custom-capslock-left-alt-en.png)
 
 To try the W key from these maps, add the following lines under `[Keys]`. CapsLock+W moves the cursor one word to the left. Holding left Alt as well moves it three words to the left.
 
