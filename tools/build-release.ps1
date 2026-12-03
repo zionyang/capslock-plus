@@ -110,6 +110,7 @@ try {
         Remove-Item -LiteralPath $stagePath -Recurse -Force
     }
 }
+& (Join-Path $PSScriptRoot 'clear-version-padding.ps1') -Path $artifactPath
 $userAhkManifest = @($userAhk | Sort-Object path)
 $userAhkFingerprint = [Security.Cryptography.SHA256]::HashData(
     [Text.Encoding]::UTF8.GetBytes(
