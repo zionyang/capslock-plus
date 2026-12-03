@@ -37,6 +37,21 @@ Save the file, press `CapsLock+F5` to reload, then press `CapsLock+F7`. A messag
 
 To add your own action, define a v2 function with a `keyFunc_` prefix in `userAHK/main.ahk` and register it by calling `registerKeyFunctions` inside the existing `registerUserKeyFunctions()`. Action names in the INI are case-insensitive. Use a bare name, empty parentheses, or up to three CSV string arguments in parentheses.
 
+### Example custom keymap
+
+These two maps show one user's CapsLock and CapsLock + left Alt layers. The labels are in Chinese. Click either image to see it at full size.
+
+[![Custom keymap for the CapsLock layer](assets/keymaps/custom-capslock.png)](assets/keymaps/custom-capslock.png)
+
+[![Custom keymap for the CapsLock + left Alt layer](assets/keymaps/custom-capslock-left-alt.png)](assets/keymaps/custom-capslock-left-alt.png)
+
+To try the W key from these maps, add the following lines under `[Keys]`. CapsLock+W moves the cursor one word to the left. Holding left Alt as well moves it three words to the left.
+
+```ini
+caps_w=keyFunc_moveWordLeft
+caps_lalt_w=keyFunc_moveWordLeft(3)
+```
+
 ### Open Listary with CapsLock+Q
 
 If you have configured `Win+F` to open Listary, this action opens it and types `gg ` followed by the selected text once the search window is active.

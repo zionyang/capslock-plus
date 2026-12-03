@@ -37,6 +37,21 @@ caps_f7=keyFunc_example1
 
 添加自己的动作时，在 `userAHK/main.ahk` 定义以 `keyFunc_` 开头的 v2 函数，并在已有的 `registerUserKeyFunctions()` 中调用 `registerKeyFunctions` 注册它。INI 中的动作名不区分大小写，可以只写函数名、加空括号，或在括号内按 CSV 格式传入最多三个字符串参数。
 
+### 个人键位示例
+
+下面两张图来自同一份个人配置，分别展示按住 CapsLock 和同时按住 CapsLock 与左 Alt 时的键位。点击图片可查看原图。
+
+[![CapsLock 层的自定义键位图](assets/keymaps/custom-capslock.png)](assets/keymaps/custom-capslock.png)
+
+[![CapsLock + 左 Alt 层的自定义键位图](assets/keymaps/custom-capslock-left-alt.png)](assets/keymaps/custom-capslock-left-alt.png)
+
+以图中的 W 键为例，在 `[Keys]` 中加入下面两行，CapsLock+W 会向左移动一个词，同时按住左 Alt 则向左移动三个词。
+
+```ini
+caps_w=keyFunc_moveWordLeft
+caps_lalt_w=keyFunc_moveWordLeft(3)
+```
+
 ### 用 CapsLock+Q 打开 Listary
 
 如果已将 Listary 的呼出快捷键设为 `Win+F`，下面的动作会打开 Listary，并在搜索框获得焦点后填入 `gg ` 和当前选中的文字。
