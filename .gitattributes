@@ -6,6 +6,7 @@
 
 *.ico binary
 *.png binary
+docs/default-keymap/capslox-defaults.ini -text !eol
 
 # Custom for Visual Studio
 *.cs     diff=csharp
