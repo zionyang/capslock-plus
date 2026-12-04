@@ -1,96 +1,89 @@
-winTransparentInit:
-global winTranSetting, transpWinId, allowWinTranspToggle, transp
-
-; 窗口透明度
-;  transp:=CLSets.Global.mouseSpeed
-
-return
-
-winTransparent(){
-    if(!winTranSetting){ ; 按下按下后只有第一次生效
-        winTranSetting:=true
-        allowWinTranspToggle:=true
-
-        transpWinId:=WinExist("A")
-
-        WinGet, transp, Transparent, ahk_id %transpWinId%
-
-        setTimer, winTranspKeyCheck, 50
-
-        setTimer, checkIfTranspToggle, -300 ; 快速短按的话反转窗口的透明度
-    }
-    
-    return
+; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-04.
+winTransparent(hwnd := 0) {
+    global winTranSetting, allowWinTranspToggle, transpWinId, transp
+    if winTranSetting
+        return
+    transpWinId := hwnd ? hwnd : WinExist("A")
+    if !transpWinId
+        return
+    try transp := WinGetTransparent(transpWinId)
+    catch TargetError
+        return
+    winTranSetting := true
+    allowWinTranspToggle := true
+    SetTimer(winTranspKeyCheck, 50)
+    SetTimer(checkIfTranspToggle, -300)
 }
 
 
-checkIfTranspToggle:
-allowWinTranspToggle:=false
-return
-
-winTranspReduce:
-;  if(!transp)
-;      WinGet, transp, Transparent, ahk_id %transpWinId%
-if(!transp)
-    transp:=245
-transp-=10
-if(transp<15)
-    transp:=15
-
-WinSet, Transparent, %transp%, ahk_id %transpWinId%
-return
-
-
-winTranspAdd:
-;  if(!transp)
-;      WinGet, transp, Transparent, ahk_id %transpWinId%
-if(!transp or transp=255)
-    return
-
-transp+=10
-if(transp>255){
-    transp:=255
-    WinSet, Transparent, off, ahk_id %transpWinId%
-    WinSet, Redraw
-    return
+checkIfTranspToggle() {
+    global
+    allowWinTranspToggle:=false
 }
 
-WinSet, Transparent, %transp%, ahk_id %transpWinId%
-return
+winTranspReduce() {
+    global transp
+    transp := Max((transp ? transp : 245) - 10, 15)
+    try WinSetTransparent(transp, transpWinId)
+    catch TargetError
+        endWindowTransparency()
+}
 
 
-
-winTranspKeyCheck:
-if(!GetKeyState("f4", "P") || !Capslock){
-    setTimer, checkIfTranspToggle, off ; 关闭短按切换透明度
-    setTimer, winTranspKeyCheck, off
-    
-    if(allowWinTranspToggle){
-
-        ;  WinGet, transp, Transparent, ahk_id %transpWinId%
-        if(transp){
-            WinSet, Transparent, off, ahk_id %transpWinId%
-            WinSet, Redraw
+winTranspAdd() {
+    global transp
+    if !transp || transp = 255
+        return
+    transp += 10
+    try {
+        if transp > 255 {
+            transp := 255
+            WinSetTransparent("Off", transpWinId)
+            WinRedraw(transpWinId)
+        } else {
+            WinSetTransparent(transp, transpWinId)
         }
-        else
-            WinSet, Transparent, 170, ahk_id %transpWinId%
-        ;  msgbox, 0
+    } catch TargetError {
+        endWindowTransparency()
     }
-    ;  msgbox,1
-    winTranSetting:=false
-    ;  transp:=""
 }
-return
 
-#if winTranSetting
+endWindowTransparency() {
+    global winTranSetting := false, allowWinTranspToggle := false
+    SetTimer(checkIfTranspToggle, 0)
+    SetTimer(winTranspKeyCheck, 0)
+}
 
-WheelUp::
-;  send, 1
-gosub, winTranspAdd
-return
+winTranspKeyCheck() {
+    if CapsLock && GetKeyState("f4", "P")
+        return
+    toggle := allowWinTranspToggle
+    endWindowTransparency()
+    if toggle && WinExist(transpWinId) {
+        try {
+            if transp {
+                WinSetTransparent("Off", transpWinId)
+                WinRedraw(transpWinId)
+            } else {
+                WinSetTransparent(170, transpWinId)
+            }
+        } catch TargetError {
+            ; 目标窗口可能在热键释放前关闭。
+        }
+    }
+}
 
-WheelDown::
-;  send, 2
-gosub, winTranspReduce
+#HotIf winTranSetting && !capsLeftAltDown()
 
-#if
+WheelUp:: {
+    global
+    ;  send, 1
+    winTranspAdd()
+}
+
+WheelDown:: {
+    global
+    ;  send, 2
+    winTranspReduce()
+}
+#HotIf

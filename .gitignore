@@ -1,3 +1,4 @@
+# Modified by zionyang for the CapsLock+ v2 fork on 2026-12-02, 2026-12-04.
 # =========================
 # Add myself
 # =========================
@@ -7,6 +8,7 @@
 /old_version
 /img
 /clgif
+/dist/
 /.vscode
 /wb/node_modules
 # ignore files

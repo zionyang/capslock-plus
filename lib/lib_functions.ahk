@@ -1,74 +1,43 @@
-﻿;为了避免在IDE里Ctrl+C会复制一行，写个函数来获取
-getSelText_testVersion()
-{
-    ClipboardOld:=ClipboardAll
-    Clipboard:=""
-    SendInput, +{Left}^{c}+{Right}
-    ClipWait, 0.1
-    if(!ErrorLevel)
-    {
-        selText:=Clipboard
-        Clipboard:=ClipboardOld
-        ;~ MsgBox, % "@" . Asc(selText) . "@"
-        ;~ MsgBox, % StrLen(selText)
-        if(Asc(selText)!=13&&StrLen(selText)>1)
-        {
-            return SubStr(selText, 2)
-        }
-        else
-        {
-            return
-        }
-    }
-    Clipboard:=ClipboardOld
-    return
+﻿; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-02, 2026-12-04.
+;为了避免在IDE里Ctrl+C会复制一行，写个函数来获取
+getSelText_testVersion() {
+    text := captureSelectedText("+{Left}^{c}+{Right}", 0.1)
+    return StrLen(text) > 1 && SubStr(text, 1, 1) != "`r" ? SubStr(text, 2) : ""
 }
 
-
-getSelText()
-{
-    ClipboardOld:=ClipboardAll
-    Clipboard:=""
-    SendInput, ^{insert}
-    ClipWait, 0.1
-    if(!ErrorLevel)
-    {
-        selText:=Clipboard
-        Clipboard:=ClipboardOld
-        StringRight, lastChar, selText, 1
-        if(Asc(lastChar)!=10) ;如果最后一个字符是换行符，就认为是在IDE那复制了整行，不要这个结果
-        {
-            return selText
-        }
-    }
-    Clipboard:=ClipboardOld
-    return
+getSelText() {
+    text := captureSelectedText("^{insert}", 0.1)
+    return SubStr(text, -1) = "`n" ? "" : text
 }
 
-UTF8encode(str) ;UTF8转码
-{
-    SetFormat, integer, h
-    returnStr:=""
-    StrCap := StrPut(str, "CP65001")
-    VarSetCapacity(UTF8String, StrCap)
-    StrPut(str, &UTF8String, "CP65001")
-
-    Loop, % StrCap - 1   ;StrPut 返回的长度中包含末尾的字符串截止符，因此必须减 1。
-    {
-        returnStr .= "%"SubStr(NumGet(UTF8String, A_Index - 1, "UChar"), 3) ; 逐字节获取，去除开头的“0x”后在前面加上"%"连接起来。
-    }
-    ;~ MsgBox, % returnStr ; 显示“E4B8AD”，前面附加“0x”就变成十六进制了。
-    return returnStr
+captureSelectedText(keys, timeout) {
+    saved := beginClipboardEdit()
+    try {
+        A_Clipboard := ""
+        SendInput(keys)
+        return ClipWait(timeout) ? A_Clipboard : ""
+    } finally restoreClipboardEdit(saved)
 }
+
+UTF8encode(str)
+{
+    bytes := Buffer(StrPut(str, "UTF-8"))
+    length := StrPut(str, bytes, "UTF-8")
+    encoded := ""
+    Loop length - 1
+        encoded .= Format("%{:02X}", NumGet(bytes, A_Index - 1, "UChar"))
+    return encoded
+}
+
 
 URLencode(str) ;用于链接的话只要符号转换就行。需要全部转换的，用UTF8encode()
 {
     local arr1:=["!","#","$","&","'","(",")","*","+",",",":",";","=","?","@","[","]"], ;"/",
           arr2:=["%21","%23","%24","%26","%27","%28","%29","%2a","%2b","%2c","%3a","%3b","%3d","%3f","%40","%5b","%5d"] ;"%2f",
 
-    loop, % arr1.MaxIndex()
+    Loop arr1.Length
     {
-        StringReplace, str, str, % arr1[A_Index], % arr2[A_Index], All 
+        str := StrReplace(str, arr1[A_Index], arr2[A_Index], false)
     }
     ; MsgBox, % str
     return str
@@ -110,7 +79,7 @@ fixDpi(num)
 {
     ;msgbox, % Ceil(1/96*A_ScreenDPI)
     t:=Ceil(num/96*A_ScreenDPI)
-    if(A_ScreenDPI>96 && A_ScreenDPI<=120)  ;125%
+    if(A_ScreenDPI>96 && A_ScreenDPI<=120) ;125%
         t+=1
     if(A_ScreenDPI>120 && A_ScreenDPI<=144) ;150
         t+=1
@@ -126,41 +95,41 @@ fixDpi(num)
 }
 
 
-
 ;保存设置到settings.ini
 setSettings(sec,key,val)
 {
-    IniWrite, % val, CapsLock+settings.ini, %sec%, % key
+    IniWrite(val, "CapsLock+settings.ini", sec, key)
 }
 
 ;显示一个信息
 showMsg(msg,t:=2000)
 {
-    ToolTip, % msg
+    ToolTip(msg)
     t:=-t
-    settimer, clearToolTip, % t
+    SetTimer(clearToolTip, t)
 }
 
-clearToolTip:
-ToolTip
-return
+clearToolTip() {
+    ToolTip()
+}
 
 
 ;提取Set里QRun的信息
 ;返回文件路径，runStr为供run运行的字符串，ifAdmin是否管理员权限运行，param程序运行参数
-extractSetStr(str, ByRef runStr:="", ByRef ifAdmin:=false, ByRef param:="")
+extractSetStr(str, &runStr:="", &ifAdmin:=false, &param:="")
 {
     str:=Trim(str, " `t")
 
     ;如果有系统变量，替换成实际路径
-	if(!RegExMatch(str, "^%(\w+)%", str0Match))
-		RegExMatch(str, "(?<=(?:'|""))%(\w+)%", str0Match)
-	if(str0Match1)
+    if !RegExMatch(str, "^%(\w+)%", &envMatch)
+        RegExMatch(str, "(?<=['`"])%(\w+)%", &envMatch)
+
+    if envMatch
 	{
-		EnvGet, _t, % str0Match1
-		StringReplace, str, str, % str0Match, % _t
+        _t := EnvGet(envMatch[1])
+        str := StrReplace(str, envMatch[0], _t, false, , 1)
 	}
-	
+
 	;没有引号且文件存在，例：C:\Program Files\Internet Explorer\iexplore.exe
     ;或者是ftp路径
     if(FileExist(str)||RegExMatch(str, "^ftp://"))
@@ -169,24 +138,24 @@ extractSetStr(str, ByRef runStr:="", ByRef ifAdmin:=false, ByRef param:="")
         return str
 	}
 
-	
+
 	;有引号且文件存在，例："C:\Program Files\Internet Explorer\iexplore.exe"
-	RegExMatch(str, "^('|"")(.*)\1$", strMatch)
-	if(FileExist(strMatch2)||RegExMatch(str, "^ftp://"))
+    RegExMatch(str, "^(['`"])(.*)\1$", &pathMatch)
+    if pathMatch && FileExist(pathMatch[2])
 	{
 		runStr:=str
-		return strMatch2
+        return pathMatch[2]
     }
-	
-	RegExMatch(str, "('|"")(.*)\1", strMatch)
-	if(FileExist(strMatch2))
+
+    RegExMatch(str, "(['`"])(.*)\1", &pathMatch)
+    if pathMatch && FileExist(pathMatch[2])
 	{
-		runStr:=strMatch
+        runStr := pathMatch[0]
 		;判断是否管理员权限
-		strArr:=StrSplit(str, strMatch)
-		arr1:=Trim(strArr[1])
-		arr2:=Trim(strArr[2])
-        
+        strArr := StrSplit(str, pathMatch[0])
+        arr1 := Trim(strArr[1])
+        arr2 := Trim(strArr.Get(2, ""))
+
 		if(RegExMatch(arr1,"i)^\*RunAs$"))
 		{
 			ifAdmin:=true
@@ -194,18 +163,18 @@ extractSetStr(str, ByRef runStr:="", ByRef ifAdmin:=false, ByRef param:="")
 		}
 		;如果有参数
 		if(arr2)
-		{
+        {
 			param:=arr2
 			runStr:=runStr . " " . arr2
 		}
-		return strMatch2
+        return pathMatch[2]
 	}
 	return
 }
 
 alert(str)
 {
-    msgbox, % str
+    MsgBox(str)
     return
 }
 
@@ -214,49 +183,125 @@ alert(str)
 set2Run(str)
 {
 	runStr:=""
-	extractSetStr(str, runStr)
+    extractSetStr(str, &runStr)
     ;  msgbox, % runStr
 	return runStr
 }
 
-;用来修复 excel 里复制一整行（列）会报错的问题
-;弹出这个 gui 再进行赋值操作，然后回去
-foolGui(switch=1){
-
-	if !switch
-	{
-		Gui, foolgui:Destroy
-		return
-	}
-
-	Gui, foolgui: -Caption +E0x80000 +LastFound +OwnDialogs +Owner
-	Gui, foolgui: Show, NA, foolgui
-	WinActivate, foolgui
+beginClipboardEdit() {
+    oldCritical := A_IsCritical
+    Critical(true)
+    try {
+        observeClipboard()
+        return {contents: (clipboardIO.read)(), critical: oldCritical}
+    } catch Error {
+        Critical(oldCritical)
+        throw
+    }
 }
 
-clipSaver(clipX)
-{
-    global
-    if(WinActive("ahk_exe EXCEL.EXE"))
-    {
-        foolgui()
-        if(clipX="s")
-            sClipboardAll:=ClipboardAll
-        else if(clipX="c")
-            cClipboardAll:=ClipboardAll
-        else ; if(clipX="ca")
-            caClipboardAll:=ClipboardAll
-        foolgui(0)
+restoreClipboardEdit(saved) {
+    global clipboardSequence
+    try {
+        (clipboardIO.write)(saved.contents)
+        clipboardSequence := (clipboardIO.sequence)()
+    } finally Critical(saved.critical)
+}
+
+clipboardSnapshot() {
+    excel := WinActive("ahk_exe EXCEL.EXE")
+    if !excel
+        return ClipboardAll()
+
+    ; Excel may keep delayed clipboard formats until its window loses focus.
+    helper := Gui("-Caption +E0x80000 +Owner", "foolgui")
+    try {
+        helper.Show("NA w1 h1")
+        WinActivate(helper.Hwnd)
+        return ClipboardAll()
+    } finally {
+        helper.Destroy()
+        try WinActivate(excel)
     }
-    else
-    {
-        if(clipX="s")
-            sClipboardAll:=ClipboardAll
-        else if(clipX="c")
-            cClipboardAll:=ClipboardAll
-        else ; if(clipX="ca")
-            caClipboardAll:=ClipboardAll
+}
+
+clipboardSequenceNumber() {
+    return DllCall("GetClipboardSequenceNumber", "UInt")
+}
+
+writeClipboard(contents) {
+    A_Clipboard := contents
+}
+
+observeClipboard() {
+    global clipboardSequence, whichClipboardNow
+    sequence := (clipboardIO.sequence)()
+    if sequence = clipboardSequence
+        return
+    clipboardSlots[0] := (clipboardIO.read)()
+    whichClipboardNow := 0
+    clipboardSequence := sequence
+}
+
+activateClipboardSlot(slot) {
+    global whichClipboardNow, clipboardSequence
+    oldCritical := A_IsCritical
+    Critical(true)
+    try {
+        observeClipboard()
+        if slot = whichClipboardNow
+            return
+        (clipboardIO.write)(clipboardSlots[slot])
+        whichClipboardNow := slot
+        clipboardSequence := (clipboardIO.sequence)()
+    } finally Critical(oldCritical)
+}
+
+captureClipboardSlot(slot, cut := false) {
+    global whichClipboardNow, clipboardSequence, CapsLock2
+    if !CLSets["Global"]["allowClipboard"] {
+        CapsLock2 := ""
+        return
     }
+
+    oldCritical := A_IsCritical
+    Critical(true)
+    try {
+        observeClipboard()
+        oldContents := (clipboardIO.read)()
+        captured := false
+        try {
+            (clipboardIO.write)("")
+            (clipboardIO.send)(cut ? "^{x}" : "^{insert}")
+            if !(clipboardIO.wait)(0.1, true) {
+                (clipboardIO.send)(cut ? "{Home}+{End}^{x}" : "{Home}+{End}^{insert}{End}")
+                if !(clipboardIO.wait)(0.1, true)
+                    return
+            }
+            clipboardSlots[slot] := (clipboardIO.read)()
+            whichClipboardNow := slot
+            captured := true
+        } finally {
+            if !captured
+                (clipboardIO.write)(oldContents)
+            clipboardSequence := (clipboardIO.sequence)()
+        }
+    } finally Critical(oldCritical)
+}
+
+pasteClipboardSlot(slot) {
+    global CapsLock2
+    if !CLSets["Global"]["allowClipboard"] {
+        CapsLock2 := ""
+        return
+    }
+    activateClipboardSlot(slot)
+    (clipboardIO.send)("^{v}")
+}
+
+restoreSystemClipboard(*) {
+    if whichClipboardNow
+        try activateClipboardSlot(0)
 }
 
 ;字符串中的特殊字符转义
@@ -266,101 +311,79 @@ clipSaver(clipX)
 ;      StringReplace, str, str, \", ", All
 ;      StringReplace, str, str, \', ', All
 ;      StringReplace, str, str, \\, \, All
-    
+
 ;      return str
 ;  }
 
 ;运行函数字符串，被运行的函数的参数只接收字符串，参数分割按 CSV 方式
-; 最多支持3个参数
-runFunc(str){
-    ;如果只给了函数名，没有括号，当做是不传参直接调用函数
-    if(!RegExMatch(Trim(str), "\)$"))
-    {
-        %str%()
+; Existing config and userAHK call names are case-insensitive.
+newCaseInsensitiveMap() {
+    result := Map()
+    result.CaseSense := "Off"
+    result.Default := ""
+    return result
+}
+
+initKeyFunctions() {
+    global keyFunctions := newCaseInsensitiveMap()
+    registerKeyFunctions(
+        keyFunc_doNothing, keyFunc_test, keyFunc_send, keyFunc_run,
+        keyFunc_toggleCapsLock, keyFunc_mouseSpeedIncrease, keyFunc_mouseSpeedDecrease, keyFunc_moveLeft,
+        keyFunc_moveRight, keyFunc_moveUp, keyFunc_moveDown, keyFunc_moveWordLeft,
+        keyFunc_moveWordRight, keyFunc_backspace, keyFunc_delete, keyFunc_deleteAll,
+        keyFunc_deleteWord, keyFunc_forwardDeleteWord, keyFunc_translate, keyFunc_end,
+        keyFunc_home, keyFunc_moveToPageBeginning, keyFunc_moveToPageEnd, keyFunc_deleteLine,
+        keyFunc_deleteToLineBeginning, keyFunc_deleteToLineEnd, keyFunc_deleteToPageBeginning, keyFunc_deleteToPageEnd,
+        keyFunc_enterWherever, keyFunc_esc, keyFunc_enter, keyFunc_doubleChar,
+        keyFunc_sendChar, keyFunc_doubleAngle, keyFunc_doubleChar, keyFunc_pageUp,
+        keyFunc_pageDown, keyFunc_pageMoveUp, keyFunc_pageMoveDown, keyFunc_switchClipboard,
+        keyFunc_pasteSystem, keyFunc_cut_1, keyFunc_copy_1, keyFunc_paste_1,
+        keyFunc_undoRedo, keyFunc_cut_2, keyFunc_copy_2, keyFunc_paste_2,
+        keyFunc_qbar, keyFunc_tabPrve, keyFunc_tabNext, keyFunc_jumpPageTop,
+        keyFunc_jumpPageBottom, keyFunc_selectUp, keyFunc_selectDown, keyFunc_selectLeft,
+        keyFunc_selectRight, keyFunc_selectHome, keyFunc_selectEnd, keyFunc_selectToPageBeginning,
+        keyFunc_selectToPageEnd, keyFunc_selectCurrentWord, keyFunc_selectCurrentLine, keyFunc_selectWordLeft,
+        keyFunc_selectWordRight, keyFunc_pageMoveLineUp, keyFunc_pageMoveLineDown, keyFunc_getJSEvalString,
+        keyFunc_tabScript, keyFunc_openCpasDocs, keyFunc_mediaPrev, keyFunc_mediaNext,
+        keyFunc_mediaPlayPause, keyFunc_volumeUp, keyFunc_volumeDown, keyFunc_volumeMute,
+        keyFunc_reload, keyFunc_send_dot, keyFunc_qbar_upperFolderPath, keyFunc_qbar_lowerFolderPath,
+        keyFunc_winbind_activate, keyFunc_winbind_binding, keyFunc_winPin, keyFunc_goCjkPage,
+        keyfunc_click_left, keyfunc_click_right, keyfunc_mouse_up, keyfunc_mouse_down,
+        keyfunc_mouse_left, keyfunc_mouse_right, keyfunc_wheel_up, keyfunc_wheel_down,
+        keyFunc_activateSideWin, keyFunc_putWinToBottom, keyFunc_winJumpIgnore, keyFunc_clearWinMinimizeStach,
+        keyFunc_popWinMinimizeStack, keyFunc_pushWinMinimizeStack, keyFunc_unshiftWinMinimizeStack, keyFunc_winTransparent,
+        keyFunc_mathBoard
+    )
+    if IsSet(registerUserKeyFunctions)
+        registerUserKeyFunctions()
+}
+
+registerKeyFunctions(actions*) {
+    for action in actions
+        keyFunctions[action.Name] := action
+}
+
+runFunc(spec) {
+    if !RegExMatch(Trim(spec), "i)^(keyFunc_\w+)(?:\((.*)\))?$", &match)
         return
+    action := keyFunctions[match[1]]
+    if !IsObject(action)
+        return
+    args := []
+    if match[2] != "" {
+        Loop Parse match[2], "CSV"
+            args.Push(A_LoopField)
     }
-    if(RegExMatch(str, "(\w+)\((.*)\)$", match))
-    {
-        func:=Func(match1)
-        
-        if(!match2)
-        {
-            func.()
-            return
-        }
-        ;  msgbox, % "match2" . match2
-        ;  pos := 1, params:=[]
-        ;  While pos := RegExMatch(match2, "(?:""((?:[^""\\]|\\.)*)"")|(?:'((?:[^'\\]|\\.)*)')", matchB, pos+StrLen(matchB))
-        ;  {
-        ;      if(matchB1)
-        ;          params.insert(matchB1)
-        ;      else if(match2)
-        ;          params.insert(matchB2)
-        ;  }
+    if args.Length <= 3
+        action(args*)
+}
 
-        ;  parmasLen:=params.MaxIndex()
-
-        params:={}
-        loop, Parse, match2, CSV
-        {
-            params.insert(A_LoopField)
-        }
-
-        parmasLen:=params.MaxIndex()
-        
-        if(parmasLen==1)
-        {
-            func.(params[1])
-            return
-        }
-        if(parmasLen==2)
-        {
-            func.(params[1],params[2])
-            return
-        }
-        if(parmasLen==3)
-        {
-            func.(params[1],params[2],params[3])
-            return
-        }
-    }
+runCapsHotkey(actionName) {
+    global Capslock2, keyset
+    try
+        runFunc(keyset[actionName])
+    Capslock2 := ""
 }
 
 
-
-
-; 例子: 当您按下 Win+C 时隐藏鼠标光标. 再次按下 Win+C 显示.
-; 此脚本来自 www.autohotkey.com/forum/topic6107.html
-SystemCursor(OnOff:=1)   ; 初始化 = "I","Init"; 隐藏 = 0,"Off"; 切换 = -1,"T","Toggle"; 显示 = 其他
-{
-    static AndMask, XorMask, $, h_cursor
-        ,c0,c1,c2,c3,c4,c5,c6,c7,c8,c9,c10,c11,c12,c13 ; 系统指针
-        , b1,b2,b3,b4,b5,b6,b7,b8,b9,b10,b11,b12,b13   ; 空白指针
-        , h1,h2,h3,h4,h5,h6,h7,h8,h9,h10,h11,h12,h13   ; 默认指针的句柄
-    if (OnOff = "Init" or OnOff = "I" or $ = "")       ; 在请求或首此调用时进行初始化
-    {
-        $ = h                                          ; 活动的默认指针
-        VarSetCapacity( h_cursor,4444, 1 )
-        VarSetCapacity( AndMask, 32*4, 0xFF )
-        VarSetCapacity( XorMask, 32*4, 0 )
-        system_cursors = 32512,32513,32514,32515,32516,32642,32643,32644,32645,32646,32648,32649,32650
-        StringSplit c, system_cursors, `,
-        Loop %c0%
-        {
-            h_cursor   := DllCall( "LoadCursor", "Ptr",0, "Ptr",c%A_Index% )
-            h%A_Index% := DllCall( "CopyImage", "Ptr",h_cursor, "UInt",2, "Int",0, "Int",0, "UInt",0 )
-            b%A_Index% := DllCall( "CreateCursor", "Ptr",0, "Int",0, "Int",0
-                , "Int",32, "Int",32, "Ptr",&AndMask, "Ptr",&XorMask )
-        }
-    }
-    if (OnOff = 0 or OnOff = "Off" or $ = "h" and (OnOff < 0 or OnOff = "Toggle" or OnOff = "T"))
-        $ = b  ; 使用空白指针
-    else
-        $ = h  ; 使用保存的指针
-
-    Loop %c0%
-    {
-        h_cursor := DllCall( "CopyImage", "Ptr",%$%%A_Index%, "UInt",2, "Int",0, "Int",0, "UInt",0 )
-        DllCall( "SetSystemCursor", "Ptr",h_cursor, "UInt",c%A_Index% )
-    }
-}
+#Include %A_ScriptDir%\lib\lib_systemCursor.ahk
