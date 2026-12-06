@@ -1,4 +1,4 @@
-; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-02, 2026-12-04.
+; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-02, 2026-12-04, 2026-12-06.
 /*
 提出settings.ini的设置信息
 
@@ -214,17 +214,50 @@ globalSettings(autostartLnk := "") {
 
 ; 支持ctrl+alt+Capslock启动 Capslock++
 setShortcutKey(startMenuLnk := "") {
+    static launchKey := 0x0614 ; Ctrl + Alt + VK_CAPITAL
     if startMenuLnk = ""
         startMenuLnk := A_ProgramsCommon "\Capslock++.lnk"
-    if FileExist(startMenuLnk)
-    {
-        FileGetShortcut(startMenuLnk, &lnkTarget)
-        if(lnkTarget!=A_ScriptFullPath)
-            FileCreateShortcut(A_ScriptFullPath, startMenuLnk, A_WorkingDir, , , , "Capslock")
+    SplitPath(startMenuLnk, &name, &menuDir)
+    folder := ComObject("Shell.Application").NameSpace(menuDir)
+    current := FileExist(startMenuLnk) ? folder.ParseName(name).GetLink : 0
+    key := current ? current.Hotkey : 0
+    retarget := !current || current.Path != A_ScriptFullPath
+
+    legacyPath := menuDir "\CapsLock+.lnk"
+    transfer := false
+    if (key = 0 || key = launchKey) && FileExist(legacyPath) {
+        ; A reused shortcut name alone does not identify a CapsLock+ installation.
+        legacy := folder.ParseName("CapsLock+.lnk").GetLink
+        oldTarget := legacy.Path
+        SplitPath(oldTarget, &oldName)
+        transfer := legacy.Hotkey = launchKey && (oldTarget = A_ScriptFullPath
+            || RegExMatch(oldName, "i)^Capslock\+(?:_v\d+(?:\.\d+)+)?\.(?:exe|ahk)$"))
     }
-    else
-    {
-        FileCreateShortcut(A_ScriptFullPath, startMenuLnk, A_WorkingDir, , , , "Capslock")
+    if !transfer && !retarget
+        return
+
+    if transfer {
+        legacy.Hotkey := 0
+        legacy.Save(legacyPath)
+    }
+    try {
+        if !current {
+            FileCreateShortcut(A_ScriptFullPath, startMenuLnk, A_WorkingDir, , , , "Capslock")
+        } else {
+            if retarget {
+                current.Path := A_ScriptFullPath
+                current.WorkingDirectory := A_WorkingDir
+            }
+            if !key || transfer
+                current.Hotkey := launchKey
+            current.Save(startMenuLnk)
+        }
+    } catch {
+        if transfer {
+            legacy.Hotkey := launchKey
+            legacy.Save(legacyPath)
+        }
+        throw
     }
 }
 

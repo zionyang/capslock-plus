@@ -19,7 +19,7 @@ checkShortcutFiles() {
     globalOptions := CLSets["Global"]
     previousAutostart := globalOptions["autostart"]
     autostartLnk := A_WorkingDir "\autostart-fixture.lnk"
-    menuLnk := A_WorkingDir "\menu-fixture.lnk"
+    menuLnk := A_WorkingDir "\Capslock++.lnk"
     try {
         globalOptions["autostart"] := 1
         globalSettings(autostartLnk)
@@ -34,7 +34,100 @@ checkShortcutFiles() {
         linkHeader := FileRead(menuLnk, "RAW")
         check(NumGet(linkHeader, 64, "UShort") = 0x0614,
             "Start-menu shortcut records Ctrl+Alt+CapsLock")
+        checkStartMenuUpgrade()
     } finally globalOptions["autostart"] := previousAutostart
+}
+
+checkStartMenuUpgrade() {
+    ; The old executable is a stand-in. Only shortcuts are opened in this test.
+    installDir := A_WorkingDir "\old install"
+    menuDir := A_WorkingDir "\test menu"
+    DirCreate(installDir)
+    DirCreate(menuDir)
+    oldExe := installDir "\CapsLock+_v3.3.0.exe"
+    FileCopy(A_AhkPath, oldExe)
+    oldLnk := menuDir "\CapsLock+.lnk"
+    newLnk := menuDir "\Capslock++.lnk"
+    FileCreateShortcut(oldExe, oldLnk, installDir, "/fixture", "Personal description", , "CapsLock", , 3)
+    setShortcutKey(newLnk)
+    check(shortcutKeyCode(oldLnk) = 0 && shortcutKeyCode(newLnk) = 0x0614,
+        "Upgrade transfers the launch hotkey to the new entry")
+    FileGetShortcut(oldLnk, &target, &workingDir, &args, &description, , , &showState)
+    check(target = oldExe && workingDir = installDir && args = "/fixture"
+        && description = "Personal description" && showState = 3, "Upgrade preserves the legacy entry")
+    FileGetShortcut(newLnk, &target, &workingDir)
+    check(target = A_ScriptFullPath && workingDir = A_WorkingDir, "Upgrade selects the current executable")
+
+    for path in [oldLnk, newLnk]
+        FileSetTime("20010102030405", path)
+    setShortcutKey(newLnk)
+    check(FileGetTime(oldLnk) = "20010102030405" && FileGetTime(newLnk) = "20010102030405",
+        "Repeated startup leaves both shortcuts alone")
+
+    ; Reproduce the installed 0.1.0 state: both entries already target the current program.
+    FileCreateShortcut(A_ScriptFullPath, oldLnk, A_WorkingDir, , , , "CapsLock")
+    setShortcutKey(newLnk)
+    check(shortcutKeyCode(oldLnk) = 0 && shortcutKeyCode(newLnk) = 0x0614,
+        "Duplicate hotkeys are repaired even when both targets already match")
+
+    ; Follow the documented rollback in this menu, including selecting the retained old EXE.
+    folder := ComObject("Shell.Application").NameSpace(menuDir)
+    entry := folder.ParseName("Capslock++.lnk").GetLink
+    entry.Hotkey := 0
+    entry.Save(newLnk)
+    entry := folder.ParseName("CapsLock+.lnk").GetLink
+    entry.Path := oldExe
+    entry.WorkingDirectory := installDir
+    entry.Hotkey := 0x0614
+    entry.Save(oldLnk)
+    FileGetShortcut(oldLnk, &target, &workingDir)
+    check(target = oldExe && workingDir = installDir && FileExist(target)
+        && shortcutKeyCode(oldLnk) = 0x0614 && shortcutKeyCode(newLnk) = 0,
+        "Rollback returns the launch hotkey to the retained old executable")
+    setShortcutKey(newLnk)
+    check(shortcutKeyCode(oldLnk) = 0 && shortcutKeyCode(newLnk) = 0x0614,
+        "An upgrade after rollback reacquires the launch hotkey")
+
+    FileCreateShortcut(oldExe, newLnk, installDir, , , , "X")
+    setShortcutKey(newLnk)
+    FileGetShortcut(newLnk, &target, &workingDir)
+    check(target = A_ScriptFullPath && workingDir = A_WorkingDir && shortcutKeyCode(newLnk) = 0x0658,
+        "Moving the new executable updates its entry and preserves a custom hotkey")
+    FileCreateShortcut(A_ScriptFullPath, newLnk, A_WorkingDir, , , , "CapsLock")
+    FileCreateShortcut(oldExe, oldLnk, installDir, , , , "X")
+    setShortcutKey(newLnk)
+    check(shortcutKeyCode(oldLnk) = 0x0658, "Legacy custom hotkey survives")
+    FileCreateShortcut(A_AhkPath, oldLnk, installDir, , , , "CapsLock")
+    setShortcutKey(newLnk)
+    check(shortcutKeyCode(oldLnk) = 0x0614, "A same-named entry for another program is left alone")
+    FileCreateShortcut(oldExe, oldLnk, installDir, , , , "CapsLock")
+    FileCreateShortcut(A_ScriptFullPath, newLnk, A_WorkingDir, , , , "X")
+    setShortcutKey(newLnk)
+    check(shortcutKeyCode(newLnk) = 0x0658 && shortcutKeyCode(oldLnk) = 0x0614,
+        "A custom hotkey on the new entry leaves the legacy binding available")
+
+    FileCreateShortcut(oldExe, oldLnk, installDir, , , , "X")
+    FileCreateShortcut(A_ScriptFullPath, newLnk, A_WorkingDir)
+    setShortcutKey(newLnk)
+    check(shortcutKeyCode(newLnk) = 0, "An intentionally unbound current entry stays unbound without a transfer")
+
+    FileCreateShortcut(oldExe, oldLnk, installDir, , , , "CapsLock")
+    FileSetAttrib("+R", newLnk)
+    try {
+        failed := false
+        try setShortcutKey(newLnk)
+        catch
+            failed := true
+        check(failed && shortcutKeyCode(oldLnk) = 0x0614 && shortcutKeyCode(newLnk) = 0,
+            "A failed transfer keeps the old binding")
+    } finally FileSetAttrib("-R", newLnk)
+    setShortcutKey(newLnk)
+    check(shortcutKeyCode(oldLnk) = 0 && shortcutKeyCode(newLnk) = 0x0614,
+        "A retry transfers the binding after write access returns")
+}
+
+shortcutKeyCode(path) {
+    return NumGet(FileRead(path, "RAW"), 64, "UShort")
 }
 
 check(condition, message) {
