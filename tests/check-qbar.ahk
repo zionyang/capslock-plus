@@ -7,6 +7,13 @@ checkQbarMigration() {
     CLq(true)
     check(qbar.BackColor = "FF0000", "Qbar accepts named and hexadecimal legacy INI colors")
 
+    check(qbarShortDomainUrl("A") == "http://www.A.com", "Ctrl+Enter completes a single-letter label")
+    check(qbarShortDomainUrl("site-1") == "http://www.site-1.com", "Ctrl+Enter accepts internal hyphens and digits")
+    longestLabel := StrReplace(Format("{:63}", "a"), " ", "a")
+    check(qbarShortDomainUrl(longestLabel) == "http://www." longestLabel ".com", "Ctrl+Enter completes a 63-character label")
+    for text in ["", "测试 title_1", "site_1", "-site", "site-", longestLabel "a", "example.com", "https://example.com", "C:\Windows"]
+        check(qbarShortDomainUrl(text) == "", "Ctrl+Enter leaves non-label input to regular submission [" text "]")
+
     file := "CapsLock+settings.ini"
     IniWrite("https://example.invalid/?q={q}", file, "QSearch", "qbar-probe <测试缩写>")
     IniWrite("https://example.invalid/?q={q}", file, "QSearch", "qbar-profile")
@@ -109,24 +116,33 @@ checkQbarAbout() {
 }
 
 checkQbarLocalSubmit(file) {
-    FileAppend('#NoTrayIcon`nFileAppend("ran", A_ScriptDir "\qbar-local-result.txt")`n',
+    FileAppend('#NoTrayIcon`nFileAppend(A_Args.Length ? A_Args[1] : "ran", A_ScriptDir "\qbar-local-result.txt")`n',
         "qbar-local-fixture.ahk", "UTF-8")
-    IniWrite('"' A_AhkPath '" qbar-local-fixture.ahk', file, "QRun", "qbar-local")
+    fixtureCommand := '"' A_AhkPath '" qbar-local-fixture.ahk'
+    IniWrite(fixtureCommand, file, "QRun", "qbar-local")
+    IniWrite(fixtureCommand " {q}", file, "QSearch", "default")
     FileSetTime(DateAdd(A_Now, 8, "Seconds"), file)
     monitorSettingsFile()
 
-    showQbar("")
-    SetTimer(closeWhenUnfocus, 0)
-    qbarSetInput("qbar-loc")
-    check(qbarSelected() = "qbar-local", "Qbar selects the single-word local alias")
-    submitQbar()
-    Loop 80 {
-        if FileExist("qbar-local-result.txt")
-            break
-        Sleep(50)
+    query := "测试 title_1"
+    resultFile := "qbar-local-result.txt"
+    for ctrlDn in [false, true] {
+        showQbar("")
+        SetTimer(closeWhenUnfocus, 0)
+        qbarSetInput(ctrlDn ? query : "qbar-loc")
+        if !ctrlDn
+            check(qbarSelected() = "qbar-local", "Qbar selects the single-word local alias")
+        submitQbar(ctrlDn)
+
+        expected := ctrlDn ? "ran" UTF8encode(query) : "ran"
+        Loop 80 {
+            if FileExist(resultFile) && FileRead(resultFile) == expected
+                break
+            Sleep(50)
+        }
+        check(FileExist(resultFile) && FileRead(resultFile) == expected,
+            ctrlDn ? "Ctrl+Enter uses the configured search for a title" : "A single-word Qbar selection runs the local command")
     }
-    check(FileExist("qbar-local-result.txt") && FileRead("qbar-local-result.txt") = "ran",
-        "A single-word Qbar selection runs the local command")
 
     showQbar("")
     SetTimer(closeWhenUnfocus, 0)

@@ -1420,6 +1420,13 @@ qrunBy(_exe, _paramStr:="", ifAdmin:=false)
     return false
 }
 
+qbarShortDomainUrl(text) {
+    ; A DNS label has at most 63 characters and cannot start or end with a hyphen.
+    if !RegExMatch(text, "\A[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\z")
+        return ""
+    return "http://www." text ".com"
+}
+
 ButtonSubmit(*) {
     submitQbar(GetKeyState("Ctrl", "P"))
 }
@@ -1436,9 +1443,11 @@ submitQbar(ctrlDn := false) {
         uselessStr:=""
         inputStr:=trim(inputStr) ;移除首尾空白符
 
-        if(ctrlDn)
-        {
-            run("www." . inputStr . ".com")
+        local completedUrl := ctrlDn ? qbarShortDomainUrl(inputStr) : ""
+        if completedUrl {
+            try Run(completedUrl)
+            catch Error
+                MsgBox(isLangChinese() ? "无法打开网址。`n" completedUrl : "Could not open the URL.`n" completedUrl, A_IconTip)
             return
         }
 
