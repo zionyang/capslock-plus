@@ -255,6 +255,8 @@ caps_f7=keyFunc_myAction
 
 升级前的日常 EXE、配置、窗口绑定和公共开始菜单快捷方式均保存在本机 `%LOCALAPPDATA%\CapslockPP\Backups` 下的本次升级备份中。回退前先确认日常实例已正常退出，再按备份清单将 EXE 还原到原路径并核对哈希。两份 INI 和快捷方式按需恢复。 [备份位置、校验值与回退记录](ahk-v2-migration.md#合并后验证与日常升级)
 
+文档提交 `e7c39aa` 经 PR #2 合并到 `master`，合并提交 `d2ed779` 的四项 CI 均通过。下载的 CI 包中 x64 EXE 与现用 `7fbb3cc` EXE 的 SHA-256 一致。日常版继续使用 `7fbb3cc`，现用 EXE 未替换。 [PR #2](https://github.com/zionyang/capslock-plus/pull/2) · [master CI](https://github.com/zionyang/capslock-plus/actions/runs/48795053499) · [产物核对记录](ahk-v2-migration.md#文档合并后的产物核对)
+
 ### 源码测试副本已测
 
 | 功能组 | 已有实测或自检 | 仍需注意 |
