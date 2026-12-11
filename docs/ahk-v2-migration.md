@@ -190,6 +190,15 @@ PR #2 将迁移分支的文档提交 `e7c39aa` 合并到 `master`，合并提交
 
 本机下载并校验了 `d2ed779` 的 CI 归档。从归档中计算 x64 EXE 的 SHA-256，与日常目录中 `7fbb3cc` 的现用 EXE 比对，两者均为 `9B5CAB9D3F6157611BC799084956A31211C19EC728D95CE8D72778AAFB403C3C`。日常版继续使用 `7fbb3cc`，现用 EXE 未替换。迁移分支已保留，未发布 Release。
 
+#### 64 位测试重跑与产物核对
+
+2026-12-11，PR #3 将两份迁移文档的更新提交 `233f646` 合并到 `master`，合并提交为 `ae9a04dd7b488f9ef6e22e15f476af4050c629f1`。 [PR #3](https://github.com/zionyang/capslock-plus/pull/3)
+
+- 首次 `master` CI 的源码安全检查和 32 位测试通过。64 位普通启动通过，随后私有桌面上的 `-MigrationChecks` 超过 15 秒，打包和产物校验因依赖失败而跳过。 [首次 CI](https://github.com/zionyang/capslock-plus/actions/runs/48798676033/attempts/1)
+- 第 2 次重跑的 64 位隔离测试通过，未再超时。后续打包和产物校验均通过，归档已上传到 Actions。源码安全检查和 32 位测试沿用首次通过结果。 [第 2 次 CI](https://github.com/zionyang/capslock-plus/actions/runs/48798676033/attempts/2)
+
+下载并校验第 2 次运行上传的归档后，计算包内 x64 EXE 与日常目录中 `7fbb3cc` 现用 EXE 的 SHA-256。两者均为 `9B5CAB9D3F6157611BC799084956A31211C19EC728D95CE8D72778AAFB403C3C`。日常版继续使用 `7fbb3cc`，现用 EXE 未替换。迁移分支已保留，未发布 Release。
+
 ## 验收环境与回退
 
 阶段 1 使用 PowerShell 7 执行 `tests/check-startup.ps1 -Interpreter <AutoHotkey v2 exe 路径>`。脚本先使用 `/Validate` 加载入口及整个包含链，再在独立的 Windows 测试桌面运行入口，检查内置配置、窗口记录、COM 和隐藏的 Qbar 初始化。临时目录保留测试 INI 与日志，成功时输出 `CAPSLOCK_PLUS_STARTUP_OK`。启动检查挂起热键，并跳过提权、加载动画、公共快捷方式和开始菜单图标扫描。真实桌面的行为由上方清单单独验收。

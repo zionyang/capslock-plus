@@ -257,6 +257,10 @@ caps_f7=keyFunc_myAction
 
 文档提交 `e7c39aa` 经 PR #2 合并到 `master`，合并提交 `d2ed779` 的四项 CI 均通过。下载的 CI 包中 x64 EXE 与现用 `7fbb3cc` EXE 的 SHA-256 一致。日常版继续使用 `7fbb3cc`，现用 EXE 未替换。 [PR #2](https://github.com/zionyang/capslock-plus/pull/2) · [master CI](https://github.com/zionyang/capslock-plus/actions/runs/48795053499) · [产物核对记录](ahk-v2-migration.md#文档合并后的产物核对)
 
+文档提交 `233f646` 经 PR #3 合并到 `master`，合并提交为 `ae9a04d`。首次 CI 的 64 位隔离迁移检查超时，后续打包任务跳过。第 2 次的 64 位测试、打包和产物校验均通过。源码安全检查和 32 位测试沿用首次通过结果。 [PR #3](https://github.com/zionyang/capslock-plus/pull/3) · [首次 CI](https://github.com/zionyang/capslock-plus/actions/runs/48798676033/attempts/1) · [第 2 次 CI](https://github.com/zionyang/capslock-plus/actions/runs/48798676033/attempts/2)
+
+已核对第 2 次 CI 归档内的 x64 EXE，其 SHA-256 与现用 `7fbb3cc` EXE 一致。日常版继续使用 `7fbb3cc`，现用 EXE 未替换。 [重跑与产物核对记录](ahk-v2-migration.md#64-位测试重跑与产物核对)
+
 ### 源码测试副本已测
 
 | 功能组 | 已有实测或自检 | 仍需注意 |
