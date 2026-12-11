@@ -247,6 +247,14 @@ caps_f7=keyFunc_myAction
 
 2026-12-11 确认，原版图片粘贴未通过，记为已知旧版差异。两版 Excel 延迟渲染记为尚未验证，普通区域复制粘贴的通过结果继续有效。两项均不阻塞 PR #1 本次合并。 [本次合并与后续验证](ahk-v2-migration.md#本次合并与后续验证)
 
+### 合并后日常升级
+
+2026-12-11，PR #1 已合并到 `master`，合并提交为 `7fbb3cc`，合并后的四项 CI 均通过。将此次构建的 x64 EXE 与实测包 `5f3a45c` 的 EXE 对照，两者的 SHA-256 一致。迁移分支已保留，未发布 Release。 [master CI](https://github.com/zionyang/capslock-plus/actions/runs/48789470046)
+
+本机日常版本沿用原目录和 `Capslock+_v3.3.0.exe` 文件名。从原来的 `Capslock+` 开始菜单项启动新版后，原 `CapsLock+settings.ini` 和 `CapsLock+winsInfosRecorder.ini` 已读入，两份文件与升级前备份的 SHA-256 一致。`Ctrl+Alt+CapsLock` 所在的 `Capslock++.lnk` 已指回日常目录。
+
+升级前的日常 EXE、配置、窗口绑定和公共开始菜单快捷方式均保存在本机 `%LOCALAPPDATA%\CapslockPP\Backups` 下的本次升级备份中。回退前先确认日常实例已正常退出，再按备份清单将 EXE 还原到原路径并核对哈希。两份 INI 和快捷方式按需恢复。 [备份位置、校验值与回退记录](ahk-v2-migration.md#合并后验证与日常升级)
+
 ### 源码测试副本已测
 
 | 功能组 | 已有实测或自检 | 仍需注意 |
