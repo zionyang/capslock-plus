@@ -1,4 +1,6 @@
-﻿language_English:
+﻿; Modified by zionyang for the CapsLock+ v2 fork on 2026-11-27, 2026-12-04.
+language_English() {
+    global
 ; lib\lib_bindWins.ahk
 global lang_bw_noWIRini:="CapsLock+winsInfosRecorder.ini does not exist"
 
@@ -29,7 +31,7 @@ global lang_yd_phrase:= "----------------------------------- Phrase ------------
 global lang_yd_free_key_unavailable_warning:="Youdao Translate no longer provides free translation API, now you can only use the paid API (new accounts have a trial amount), please refer to the instructions in the [TTranslate] section of the CapsLock+settingsDemo.ini file to set up the key and use the translation function."
 
 global lang_settingsFileContent:=""
-lang_settingsFileContent=
+lang_settingsFileContent := "
 (
 ;------------ Encoding: UTF-16 ------------
 ; Please refer to CapsLock+settingsDemo.ini to configure settings
@@ -51,13 +53,13 @@ loadScript=scriptDemo.js
 
 [Keys]
 
-)
+)"
 global lang_settingsDemoFileContent_1:=""
 global lang_settingsDemoFileContent_2:=""
-lang_settingsDemoFileContent_1=
+lang_settingsDemoFileContent_1 := "
 (
 ;------------ Encoding: UTF-16 ------------
-; # CapsLock+ settings demo
+; # Capslock++ settings demo
 ; ****** PLEASE READ THE FOLLOWING INSTRUCTIONS: ******
 
 ; - The settings here are read-only, just for demonstration, don't modify the settings here, please write settings in
@@ -85,10 +87,10 @@ autostart=0
 default_hotkey_scheme=capslox
 
 ; The JavaScript files that need to be loaded, separated by commas,
-; and the files should be placed in the "loadScript" folder under the same folder as the Capslock+ program.
+; and the files should be placed in the "loadScript" folder under the same folder as the Capslock++ program.
 ; They will be loaded in order, after loading, +Tab can use the functions inside.
 ; When this setting is not empty, the "loadScript" folder and the "debug.html" and "scriptDemo.js" files
-; located in the folder will be automatically created when Capslock+ is launched.
+; located in the folder will be automatically created when Capslock++ is launched.
 loadScript=myScript1.js,myScript2.js, myScript3.js , myScript4.js
 
 ; When the Capslock + LAlt key is pressed, the mouse speed will temporarily change,
@@ -308,9 +310,9 @@ appPaidKey=xxx
 
 ;----------------------------------------------------------------;
 
-)
+)"
 
-lang_settingsDemoFileContent_2=
+lang_settingsDemoFileContent_2 := "
 (
 ; ## Hotkey settings
 
@@ -477,7 +479,7 @@ caps_space=keyFunc_enter
 ; Capslock+RAlt -> Nothing
 caps_right_alt=keyFunc_doNothing
 
-; Open the Docs of Capslock+
+; Open the original CapsLock+ documentation
 caps_f1=keyFunc_openCpasDocs
 
 ; Math Board
@@ -489,7 +491,7 @@ caps_f3=keyFunc_translate
 ; Make the active window transparent
 caps_f4=keyFunc_winTransparent
 
-; Reload Capslock+
+; Reload Capslock++
 caps_f5=keyFunc_reload
 
 ; Pin the active window
@@ -752,9 +754,9 @@ keyfunc_wheel_up
 keyfunc_wheel_down
 
 
-)
+)"
 global lang_winsInfosRecorderIniInit:=""
-lang_winsInfosRecorderIniInit=
+lang_winsInfosRecorderIniInit := "
 (
 ;------------ Encoding: UTF-16 ------------
 ; The data for Window Binding, DO NOT modify the content of this file!
@@ -805,13 +807,13 @@ bindType=
 class_0=
 exe_0=
 id_0=
-)
+)"
 
 ; keysFunction.ahk
 global lang_kf_getDebugText:=""
-lang_kf_getDebugText=
+lang_kf_getDebugText := "
 (
 The string for debug TabScript
 Click "OK" to copy it to the clipboard.
-)
-return
+)"
+}

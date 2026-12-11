@@ -1,0 +1,128 @@
+name: AutoHotkey v2 verification
+
+on:
+  pull_request:
+    branches:
+      - master
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ahk-v2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-safety:
+    name: Source safety
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Reject legacy endpoints and embedded credentials
+        shell: pwsh
+        run: ./tests/check-source-safety.ps1
+
+  source-tests:
+    name: Source tests (${{ matrix.arch }}-bit)
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: 32
+            executable: AutoHotkey32.exe
+          - arch: 64
+            executable: AutoHotkey64.exe
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install AutoHotkey 2.0.22
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'AutoHotkey_2.0.22.zip'
+          $directory = Join-Path $env:RUNNER_TEMP 'AutoHotkey_2.0.22'
+          Invoke-WebRequest -Uri 'https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.22/AutoHotkey_2.0.22.zip' -OutFile $archive
+          $expected = '9CD93E5793404D8C2585B73F15BE244872CC4DECCF5FA8B6F1F7B2A549FBBFD4'
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "AutoHotkey archive hash mismatch: $actual" }
+          Expand-Archive -LiteralPath $archive -DestinationPath $directory
+          $interpreter = (Resolve-Path -LiteralPath (Join-Path $directory '${{ matrix.executable }}')).Path
+          "AHK_EXE=$interpreter" >> $env:GITHUB_ENV
+      - name: Validate and run isolated checks
+        shell: pwsh
+        run: |
+          ./tests/check-startup.ps1 -Interpreter $env:AHK_EXE
+          ./tests/check-startup.ps1 -Interpreter $env:AHK_EXE -MigrationChecks
+          ./tests/check-startup.ps1 -Interpreter $env:AHK_EXE -SparseSettings
+
+  build:
+    name: Build and verify artifact
+    needs:
+      - source-safety
+      - source-tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install pinned build tools
+        shell: pwsh
+        run: |
+          $ahkArchive = Join-Path $env:RUNNER_TEMP 'AutoHotkey_2.0.22.zip'
+          $ahkDirectory = Join-Path $env:RUNNER_TEMP 'AutoHotkey_2.0.22'
+          Invoke-WebRequest -Uri 'https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.22/AutoHotkey_2.0.22.zip' -OutFile $ahkArchive
+          $ahkHash = (Get-FileHash -LiteralPath $ahkArchive -Algorithm SHA256).Hash
+          if ($ahkHash -ne '9CD93E5793404D8C2585B73F15BE244872CC4DECCF5FA8B6F1F7B2A549FBBFD4') {
+            throw "AutoHotkey archive hash mismatch: $ahkHash"
+          }
+          Expand-Archive -LiteralPath $ahkArchive -DestinationPath $ahkDirectory
+
+          $compilerArchive = Join-Path $env:RUNNER_TEMP 'Ahk2Exe1.1.37.02a2.zip'
+          $compilerDirectory = Join-Path $env:RUNNER_TEMP 'Ahk2Exe1.1.37.02a2'
+          Invoke-WebRequest -Uri 'https://github.com/AutoHotkey/Ahk2Exe/releases/download/Ahk2Exe1.1.37.02a2/Ahk2Exe1.1.37.02a2.zip' -OutFile $compilerArchive
+          $compilerHash = (Get-FileHash -LiteralPath $compilerArchive -Algorithm SHA256).Hash
+          if ($compilerHash -ne 'C29B8C3A5124850D79FC9E66E2CA79677C377D7F31631AD3022BA159C5D9E3BE') {
+            throw "Ahk2Exe archive hash mismatch: $compilerHash"
+          }
+          Expand-Archive -LiteralPath $compilerArchive -DestinationPath $compilerDirectory
+
+          "AHK_BASE=$(Join-Path $ahkDirectory 'AutoHotkey64.exe')" >> $env:GITHUB_ENV
+          "AHK_COMPILER=$(Join-Path $compilerDirectory 'Ahk2Exe.exe')" >> $env:GITHUB_ENV
+      - name: Fetch matching AutoHotkey source and build the distribution
+        shell: pwsh
+        run: |
+          $sourceArchive = Join-Path $env:RUNNER_TEMP 'AutoHotkey-2.0.22-source.zip'
+          Invoke-WebRequest -Uri 'https://codeload.github.com/AutoHotkey/AutoHotkey/zip/634c49a7e9429ab976166ff5ca5ecaafc44adade' -OutFile $sourceArchive
+          ./tools/build-release.ps1 -Compiler $env:AHK_COMPILER -Base $env:AHK_BASE -OutputDirectory dist -RuntimeSourceArchive $sourceArchive
+      - name: Check compiled startup
+        shell: pwsh
+        run: ./tests/check-startup.ps1 -Interpreter ./dist/Capslock++.exe -Compiled
+      - name: Verify compiled userAHK boundary
+        shell: pwsh
+        run: |
+          $runtime = Join-Path $env:RUNNER_TEMP 'compiled-userahk-boundary'
+          New-Item -ItemType Directory -Path (Join-Path $runtime 'userAHK') -Force | Out-Null
+          Copy-Item -LiteralPath ./dist/Capslock++.exe -Destination (Join-Path $runtime 'Capslock++.exe')
+          [IO.File]::WriteAllText(
+            (Join-Path $runtime 'userAHK/main.ahk'),
+            '#NoEnv`nMsgBox, This invalid v1 file must not be loaded by the compiled EXE.',
+            [Text.UTF8Encoding]::new($false)
+          )
+          ./tests/check-startup.ps1 -Interpreter (Join-Path $runtime 'Capslock++.exe') -Compiled
+      - name: Verify the downloadable archive
+        id: package
+        shell: pwsh
+        run: |
+          $manifest = Get-Content -Raw ./dist/build-manifest.json | ConvertFrom-Json
+          $archive = "dist/Capslock++-v$($manifest.programVersion)-$($manifest.source.commit).zip"
+          ./tests/check-release-package.ps1 -Path $archive
+          "archive=$archive" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.package.outputs.archive }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14

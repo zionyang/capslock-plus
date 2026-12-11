@@ -1,89 +1,87 @@
-English | [中文](README_zh-CN.md)
+# Capslock++
 
----
+English | [简体中文](README_zh-CN.md)
 
-> [!TIP]
-> <a href="https://capslox.com"><img src="https://dl.capslox.com/static/assets/image/logo/capslox-app-logo_v3_128x128@2x.png" alt="Capslox" width="80" align="left"></a>
-> **[Capslox](https://capslox.com) is the cross-platform successor to Capslock+.**
-> Capslock+ enriched the Caps Lock key. Capslox extends that idea across your whole keyboard — drive cursor, text, windows and clipboards from home row, with a default keymap that works out of the box and layered shortcuts you can change per app. Available on macOS and Windows.
+Capslock++ is a Windows keyboard utility forked from Junkai Chen's CapsLock+ and maintained by zionyang under [GPLv2](LICENSE). This README was modified on 2026-11-27, 2026-12-02, 2026-12-03 and 2026-12-04. The fork replaced `capslock+icon.ico` on 2026-12-03. See the [third-party notices](THIRD-PARTY-NOTICES.md).
 
----
+Hold CapsLock and press another key to move the cursor, select text, switch between clipboards or windows, or open Qbar to launch programs and search.
 
-master branch: v3.0+
+## AutoHotkey v2 migration status
 
-v2 branch: v2.x
+Capslock++ starts its own version series at `0.1.0` and runs on AutoHotkey v2. The original CapsLock+ `3.3.0.0` uses AutoHotkey v1. Desktop comparisons are still in progress. The `legacy-v3.3.0.0` tag preserves the v1 source. New automated builds ship `Capslock++.exe` with license notices, the project source used for compilation, and the AutoHotkey interpreter source. See `build-manifest.json` for the source commit and EXE checksum.
 
-[Docs](https://capslox.com/capslock-plus/en.html)
+- **Verified.** The source passed isolated checks with both 32-bit and 64-bit AutoHotkey 2.0.22. Desktop tests using the v2 source covered some hotkeys, clipboard operations, window switching and Qbar. The compiled EXE has been tested for startup and for reading existing INI settings and window bindings.
+- **Still under test.** Full desktop testing of the compiled EXE is pending. Open cases include the order in which saved bindings activate windows and Excel clipboard data that uses delayed rendering.
 
+### Migrating from v1
 
-## How to run the source code?
-1. Download and install [AutoHotkey (v1.1.+)](http://www.ahkscript.org/)
-2. Clone the Capslock+ source code
-3. Run `Capslock+.ahk`
+1. Back up the old program and your configuration. Copy `CapsLock+settings.ini` and `CapsLock+winsInfosRecorder.ini` into the v2 program directory to reuse your key bindings and window records. Keep the original INI encoding.
+2. If you wrote v1 functions in `userAHK/`, port them to v2 and register them. Reload the script to pick up changes when running from source. For a standalone EXE, rebuild it to include the updated functions.
+3. Exit the old instance before starting v2 so the two instances do not compete for global hotkeys. To roll back, exit v2 and start the backed-up version.
 
-## How to set a custom function to a hotkey?
-1. There is a key function `keyFunc_example2` in demo.ahk.
-2. Add below setting under the [Keys] section in `CapsLock+settings.ini`:
-    `caps_f7=keyFunc_example2`
-3. Save, reload Capslock+ (CapsLock+F5)
-4. Press `CapsLock+F7` to invoke the function
+The [user migration guide](docs/ahk-v2-user-migration.md) covers configuration compatibility and in-place upgrades. The [migration and verification notes](docs/ahk-v2-migration.md) list test results by feature. Both documents are in Chinese.
 
-* In order to avoid calling the internal functions, all the key functions are restricted to start with `keyfunc_`
+## Running from source
 
-An example here:
+1. Install [AutoHotkey v2](https://www.autohotkey.com/) on Windows.
+2. Download or check out the full source tree from this branch and run `Capslock++.ahk` with the v2 interpreter. Normal startup requires administrator privileges.
+3. On first run, Capslock++ creates the configuration files beside the script. Use `CapsLock+settingsDemo.ini` as a read-only reference and put your changes in `CapsLock+settings.ini`.
 
-### Replace Capslock+Q with Listary
-Listary is a good app launcher, now I want to add two features to it:
+## Custom hotkeys
 
-1. Activate Listary with `CapsLock+Q`
-2. I want to fill the selected text into the pop-up text input box
+To try a binding, use the bundled `keyFunc_example1` action. Add or update this line in the `[Keys]` section of `CapsLock+settings.ini`.
 
-We can make it like this:
+```ini
+caps_f7=keyFunc_example1
+```
 
-1. Copy the following code to `/userAHK/main.ahk`:
+Save the file, press `CapsLock+F5` to reload, then press `CapsLock+F7`. A message box should display `example1`.
+
+To add your own action, define a v2 function with a `keyFunc_` prefix in `userAHK/main.ahk` and register it by calling `registerKeyFunctions` inside the existing `registerUserKeyFunctions()`. Action names in the INI are case-insensitive. Use a bare name, empty parentheses, or up to three CSV string arguments in parentheses.
+
+### Example custom keymap
+
+These two maps show one user's CapsLock and CapsLock + left Alt layers. Click either image to see it at full size.
+
+[![Custom keymap for the CapsLock layer](assets/keymaps/custom-capslock-en.png)](assets/keymaps/custom-capslock-en.png)
+
+[![Custom keymap for the CapsLock + left Alt layer](assets/keymaps/custom-capslock-left-alt-en.png)](assets/keymaps/custom-capslock-left-alt-en.png)
+
+To try the W key from these maps, add the following lines under `[Keys]`. CapsLock+W moves the cursor one word to the left. Holding left Alt as well moves it three words to the left.
+
+```ini
+caps_w=keyFunc_moveWordLeft
+caps_lalt_w=keyFunc_moveWordLeft(3)
+```
+
+### Open Listary with CapsLock+Q
+
+If you have configured `Win+F` to open Listary, this action opens it and types `gg ` followed by the selected text once the search window is active.
+
 ```ahk
-keyfunc_listary(){
-    ; Get the selected text
-    selText:=getSelText()
-
-    ; Send win+F (the default hotkey of Listary) to activate Listary
-    sendinput, #{f}
-
-    ; Wait until Listary is activated
-    winwait, ahk_exe Listary.exe, , 0.5
-
-    ; If there is any selected text
-    if(selText){
-        ; Add "gg " before the selected text to google
-        selText:="gg " . selText
-
-        ; Fill the text, and press `home` key to move the cursor to the beginning,
-        ; in order to add other keywords if you need.
-        sendinput, %selText%{home}
+keyFunc_listary() {
+    selectedText := getSelText()
+    SendInput("#f")
+    if WinWaitActive("ahk_exe Listary.exe", , 0.5) && selectedText != "" {
+        SendText("gg " selectedText)
+        SendInput("{Home}")
     }
 }
 ```
 
-2. Add a setting `caps_q=keyfunc_listary()` under `[Keys]` section in `CapsLock+settings.ini`, save, press `CapsLock+F5` to reload, done.
+Put the function in `userAHK/main.ahk` and add `registerKeyFunctions(keyFunc_listary)` inside the existing `registerUserKeyFunctions()`. Set `caps_q=keyFunc_listary()` under `[Keys]`, save, and reload the script.
 
-## How to modify the original functions?
-`CapsLock+.ahk` is the entry file, library files are in the `/lib` folder,
-the function of each file is as follows:
+## Source layout
 
-|Filename|Description|
-|:---|:---|
-|lib_bindWins.ahk|Window binding|
-|lib_clQ.ahk|qbar|
-|lib_clTab.ahk|CapsLock+Tab|
-|lib_functions.ahk|Some utils|
-|lib_init.ahk|Program initialization|
-|lib_jsEval.ahk|The calculation function implemented by using the IE engine, required by Math Board and CapsLock+Tab|
-|lib_json.ahk|json library|
-|lib_keysFunction.ahk|All the key functions|
-|lib_keysSet.ahk|Hotkey layouts|
-|lib_loadAnimation.ahk|Loading animation when the program starts|
-|lib_mathBoard.ahk|Math Board|
-|lib_mouseSpeed.ahk|Mouse speed modification|
-|lib_settings.ahk|Load the settings in CapsLock+settings.ini|
-|lib_ydTrans.ahk|Youdao Translation|
+The entry point is [Capslock++.ahk](Capslock++.ahk). To change a built-in feature, start with the corresponding files below.
 
+| Feature | Location |
+| --- | --- |
+| Initialization, settings and startup animation | `lib/lib_init.ahk`, `lib/lib_settings.ahk`, `lib/lib_loadAnimation.ahk` |
+| Default key layouts, built-in actions and shared functions | `lib/lib_keysSet.ahk`, `lib/lib_keysFunction.ahk`, `lib/lib_functions.ahk` |
+| Window binding, directional switching and transparency | `lib/lib_bindWins.ahk`, `lib/lib_winJump.ahk`, `lib/lib_winTransparent.ahk` |
+| Mouse speed | `lib/lib_mouseSpeed.ahk` |
+| Qbar and CapsLock+Tab | `lib/lib_clQ.ahk`, `lib/lib_clTab.ahk` |
+| Math Board and JavaScript evaluation | `lib/lib_mathBoard.ahk`, `lib/lib_jsEval.ahk` |
+| JSON parsing and Youdao translation | `lib/lib_json.ahk`, `lib/lib_ydTrans.ahk` |
+| Interface strings and INI templates | `language/` |
