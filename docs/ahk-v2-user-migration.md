@@ -261,6 +261,8 @@ caps_f7=keyFunc_myAction
 
 已核对第 2 次 CI 归档内的 x64 EXE，其 SHA-256 与现用 `7fbb3cc` EXE 一致。日常版继续使用 `7fbb3cc`，现用 EXE 未替换。 [重跑与产物核对记录](ahk-v2-migration.md#64-位测试重跑与产物核对)
 
+文档提交 `016d1b7` 经 PR #4 合并到 `master`，合并提交 `7e7a134` 的 `master` CI 首次运行四项全部通过。下载的 CI 包内 x64 EXE 与现用 `7fbb3cc` EXE 的 SHA-256 一致。日常版继续使用 `7fbb3cc`，现用 EXE 未替换。 [PR #4](https://github.com/zionyang/capslock-plus/pull/4) · [master CI](https://github.com/zionyang/capslock-plus/actions/runs/48802785954) · [产物核对记录](ahk-v2-migration.md#pr-4-合并与产物核对)
+
 ### 源码测试副本已测
 
 | 功能组 | 已有实测或自检 | 仍需注意 |
