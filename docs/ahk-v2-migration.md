@@ -184,6 +184,12 @@
 
 升级前已备份日常 EXE、两份 INI 和两条公共开始菜单快捷方式。备份保存在本机 `%LOCALAPPDATA%\CapslockPP\Backups\before-7fbb3cc-20261211-212338-75e2b963`。`backup-manifest.json` 记录原路径和 SHA-256，`回退说明.md` 记录操作步骤。回退时先确认日常实例已正常退出，再将升级前的 EXE 恢复到清单所列原路径并校验哈希。如需恢复两份 INI 或快捷方式，先保存当前状态，再按清单使用对应备份。
 
+### 文档合并后的产物核对
+
+PR #2 将迁移分支的文档提交 `e7c39aa` 合并到 `master`，合并提交为 `d2ed77918a83f836b1a513e491b4f057b579e796`。该提交触发的 `master` CI 四项均通过，覆盖源码安全检查、32 位和 64 位隔离测试、编译打包及产物校验。 [PR #2](https://github.com/zionyang/capslock-plus/pull/2) · [master CI](https://github.com/zionyang/capslock-plus/actions/runs/48795053499)
+
+本机下载并校验了 `d2ed779` 的 CI 归档。从归档中计算 x64 EXE 的 SHA-256，与日常目录中 `7fbb3cc` 的现用 EXE 比对，两者均为 `9B5CAB9D3F6157611BC799084956A31211C19EC728D95CE8D72778AAFB403C3C`。日常版继续使用 `7fbb3cc`，现用 EXE 未替换。迁移分支已保留，未发布 Release。
+
 ## 验收环境与回退
 
 阶段 1 使用 PowerShell 7 执行 `tests/check-startup.ps1 -Interpreter <AutoHotkey v2 exe 路径>`。脚本先使用 `/Validate` 加载入口及整个包含链，再在独立的 Windows 测试桌面运行入口，检查内置配置、窗口记录、COM 和隐藏的 Qbar 初始化。临时目录保留测试 INI 与日志，成功时输出 `CAPSLOCK_PLUS_STARTUP_OK`。启动检查挂起热键，并跳过提权、加载动画、公共快捷方式和开始菜单图标扫描。真实桌面的行为由上方清单单独验收。
